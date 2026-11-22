@@ -11,7 +11,6 @@ const AVATAR_STYLES = new Set(['critters', 'fun-emoji', 'clay', 'micah']);
 const questionById = new Map(curriculum.questions.map((row) => [Number(row[1]), {
   id: Number(row[1]), title: row[2], topic: row[0], difficulty: row[3],
 }]));
-
 function normalizedUrl(rawUrl) {
   const url = new URL(rawUrl || '/', 'http://localhost');
   if (url.pathname !== '/api/handler') return url;
@@ -3055,8 +3054,91 @@ export async function handleApiNode(req, res, options = {}) {
       const viewer = await currentUser(req, db);
       return json(res, 200, await leaderboard(db, url, viewer));
     }
-
     const user = await requireUser(req, db);
+    // ANNOUNCEMENTS
+    if (url.pathname === '/api/announcements' && method === 'GET') {
+      const announcements = await db.collection('announcements')
+        .find({
+          $or: [
+            { audience: 'everyone' },
+            { audience: 'individual', recipientId: String(user._id) },
+          ],
+        })
+        .sort({ createdAt: -1 })
+        .limit(100)
+        .toArray();
+
+      return json(res, 200, {
+        announcements: announcements.map((item) => ({
+          id: String(item._id),
+          title: item.title,
+          message: item.message,
+          audience: item.audience,
+          createdByName: item.createdByName,
+          createdAt: item.createdAt,
+        })),
+      });
+    }
+
+    if (url.pathname === '/api/announcements' && method === 'POST') {
+      requireRole(user, 'admin');
+
+      const body = await readBody(req);
+      const title = String(body.title || '').trim();
+      const message = String(body.message || '').trim();
+      const audience = String(body.audience || '');
+      const recipientId = String(body.recipientId || '').trim();
+
+      if (title.length < 3 || title.length > 120) {
+        throw new HttpError(400, 'Title must be between 3 and 120 characters.');
+      }
+
+      if (message.length < 1 || message.length > 5000) {
+        throw new HttpError(400, 'Message must be between 1 and 5000 characters.');
+      }
+
+      if (!['everyone', 'individual'].includes(audience)) {
+        throw new HttpError(400, 'Choose a valid audience.');
+      }
+
+      let recipient = null;
+
+      if (audience === 'individual') {
+        if (!ObjectId.isValid(recipientId)) {
+          throw new HttpError(400, 'Choose a valid member.');
+        }
+
+        recipient = await db.collection('users').findOne({
+          _id: new ObjectId(recipientId),
+          ...approvedUserFilter(),
+        });
+
+        if (!recipient) {
+          throw new HttpError(404, 'Member not found.');
+        }
+      }
+
+      const announcement = {
+        title,
+        message,
+        audience,
+        recipientId: audience === 'individual' ? String(recipient._id) : null,
+        createdBy: user._id,
+        createdByName: user.name,
+        createdAt: new Date(),
+      };
+
+      const result = await db.collection('announcements').insertOne(announcement);
+
+      return json(res, 201, {
+        ok: true,
+        announcement: {
+          id: String(result.insertedId),
+          ...announcement,
+        },
+      });
+    }
+
     const memberStatsMatch = url.pathname.match(/^\/api\/members\/([a-f0-9]{24})\/leetcode-stats$/i);
     if (memberStatsMatch && method === 'GET') return json(res, 200, await getMemberLeetcodeStats(db, req, user, memberStatsMatch[1]));
     if (url.pathname === '/api/members' && method === 'GET') return json(res, 200, await listDirectory(db, url, user));

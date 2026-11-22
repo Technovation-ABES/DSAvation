@@ -60,6 +60,21 @@ export const Navbar = React.memo(function Navbar({
           <Icon name="users" size={15} />
           Club challenge
         </button>
+        <button
+        className={view === 'announcements' ? 'active' : ''}
+          onClick={() => navigate('announcements')}
+        >
+        <IconifyIcon icon="mdi:bullhorn-outline" width={16} height={16} />
+            Announcements
+        </button>
+        <button
+        className={view === 'points' ? 'active' : ''}
+            onClick={() => navigate('points')}
+        >
+        <IconifyIcon icon="mdi:fire" width={16} height={16} />
+              Points & Blaze
+        </button>
+        
         {account && (
           <button
             className={view === 'activity' ? 'active' : ''}

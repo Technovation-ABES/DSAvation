@@ -35,6 +35,8 @@ import { ExplainerModal } from "./components/modals/ExplainerModal.jsx";
 import { RepickModal } from "./components/modals/RepickModal.jsx";
 import { ExportCsvModal } from "./components/modals/ExportCsvModal.jsx";
 import { MessageBroadcastModal } from "./components/modals/MessageBroadcastModal.jsx";
+import { AnnouncementsPage } from "./pages/AnnouncementsPage.jsx";
+import PointsPage from "./pages/PointsPage.jsx";
 
 export function App() {
   const [view, setView] = useState(() => getViewFromPath(window.location.pathname));
@@ -1777,7 +1779,13 @@ export function App() {
           setAuthOpen={setAuthOpen}
         />
       )}
-
+      {view === "announcements" && (
+          <AnnouncementsPage
+              account={account}
+              isAdmin={isAdmin}
+          />
+        )}
+        {view === "points" && <PointsPage />}
       <ExplainerModal
         explainerModalOpen={explainerModalOpen}
         selectedExplainer={selectedExplainer}
