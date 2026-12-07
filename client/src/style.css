@@ -135,7 +135,7 @@ svg {
 .global-loader-scrim {
   position: absolute;
   inset: 0;
-  background: rgba(5, 10, 16, 0.38);
+  background: rgba(0, 0, 0, 0.58);
   animation: loader-scrim-fade 0.28s ease-out forwards;
 }
 
