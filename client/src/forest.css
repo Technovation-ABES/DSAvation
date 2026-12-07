@@ -477,6 +477,29 @@
   color: #a5c5c0;
 }
 
+:root[data-theme="forest"] .hero-time-pill {
+  background: transparent;
+  border: none;
+  color: #99f6e4;
+}
+
+:root[data-theme="forest"] .hero-fact-label {
+  color: #38bdf8;
+}
+
+:root[data-theme="forest"] .hero-fact-text {
+  color: #a5c5c0;
+}
+
+:root[data-theme="forest"] .hero-fact-text strong {
+  color: #f0f9ff;
+}
+
+:root[data-theme="forest"] .hero-fact-emphasis {
+  color: #5eead4;
+  text-decoration-color: rgba(94, 234, 212, 0.38);
+}
+
 :root[data-theme="forest"] .member-filter-tabs button:hover {
   background: #29352d;
 }
@@ -541,7 +564,21 @@
 }
 
 :root[data-theme="forest"] .personal-track {
-  background: #2a352d;
+  background: #1b3142;
+}
+
+:root[data-theme="forest"] .personal-best-pill {
+  background: rgba(251, 146, 60, 0.14);
+  border-color: rgba(251, 146, 60, 0.32);
+  color: #fdba74;
+}
+
+:root[data-theme="forest"] .personal-streak-meta strong {
+  color: #fb923c;
+}
+
+:root[data-theme="forest"] .personal-streak-meta span {
+  color: #9abdb8;
 }
 
 :root[data-theme="forest"] .pill.easy {

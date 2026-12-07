@@ -1528,8 +1528,10 @@ export function App() {
           club={club}
           navigate={navigate}
           solvedCount={solvedCount}
+          personalStreak={personalStreak}
           setAuthMode={setAuthMode}
           setAuthOpen={setAuthOpen}
+          allQuestions={questions}
           visibleQuestions={visibleQuestions}
           query={query}
           setQuery={setQuery}
