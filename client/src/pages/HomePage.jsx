@@ -6,6 +6,7 @@ import { HeroFactBanner } from '../components/home/HeroFactBanner.jsx';
 import { SolvedHeatmapCard } from '../components/home/SolvedHeatmapCard.jsx';
 import { QuestionActionsGuide } from '../components/home/QuestionActionsGuide.jsx';
 import { QuestionRow } from '../components/home/QuestionRow.jsx';
+import { QUESTIONS_PER_PAGE } from '../data/constants.js';
 
 export function HomePage({
   account,
@@ -320,12 +321,18 @@ export function HomePage({
             </button>
           </div>
           <QuestionActionsGuide />
-          <div className="question-list">
+          <div
+            className="question-list"
+            style={{
+              '--question-rows': Math.max(1, Math.ceil(paginatedQuestions.length / 2)),
+            }}
+          >
             {visibleQuestions.length ? (
-              paginatedQuestions.map((question) => (
+              paginatedQuestions.map((question, index) => (
                 <QuestionRow
                   key={question.id}
                   question={question}
+                  displayNumber={(safeQuestionPage - 1) * QUESTIONS_PER_PAGE + index + 1}
                   solved={Boolean(progress[question.id] || clubLocked[question.id])}
                   solvedAt={progress[question.id]}
                   locked={Boolean(clubLocked[question.id])}

@@ -2777,12 +2777,27 @@ p {
    Hydrodynamic Fish Card UI for Question List
    ========================================================================== */
 .question-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--question-rows, 10), auto);
+  grid-auto-flow: column;
+  gap: 18px 22px;
+  align-items: start;
   background: transparent;
   border: 0;
   overflow: visible;
+}
+
+.question-list .no-results {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 960px) {
+  .question-list {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
 }
 
 .library-section .pagination-controls {
@@ -2851,7 +2866,7 @@ p {
 }
 
 .question-card.water-glass-card:hover {
-  transform: translateX(6px) !important;
+  transform: translateY(-2px) !important;
 }
 
 .question-card a,
@@ -2863,7 +2878,7 @@ p {
 /* Fish Hydrodynamic Streamline Glide on Hover */
 .question-card:hover,
 .question-card.fish-card:hover {
-  transform: translateX(6px) !important;
+  transform: translateY(-2px) !important;
   border-color: rgba(56, 189, 248, 0.55);
   border-left-color: var(--ocean-bright);
   background: linear-gradient(90deg,
@@ -2900,11 +2915,11 @@ p {
 
 .question-main {
   min-height: 72px;
-  padding: 12px 18px;
+  padding: 12px 14px;
   display: grid;
-  grid-template-columns: 48px minmax(200px, 1.7fr) minmax(120px, .95fr) 76px 72px;
+  grid-template-columns: 42px minmax(0, 1fr) auto auto auto;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
 }
 
 .day-number {
@@ -3074,11 +3089,10 @@ p {
 }
 
 .question-analysis {
-  padding: 16px 24px 18px 78px;
-  display: grid;
-  grid-template-columns: minmax(200px, .8fr) 2fr auto;
-  align-items: start;
-  gap: 22px;
+  padding: 14px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   border-top: 1px solid rgba(224, 242, 254, 0.8);
   background: rgba(240, 249, 254, 0.65);
   border-radius: 0 0 12px 12px;
@@ -3148,14 +3162,17 @@ p {
 
 .analysis-metrics {
   display: grid;
-  grid-template-columns: 1.1fr 1.5fr .7fr .9fr;
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
 }
 
 .analysis-metrics div {
   min-width: 0;
   display: grid;
-  gap: 5px;
+  gap: 4px;
+  align-content: start;
 }
 
 .analysis-metrics span {
@@ -3169,12 +3186,14 @@ p {
   font-size: 0.5625rem;
   font-weight: 500;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .analysis-metrics .complexity {
   color: var(--ocean);
   font: 0.5625rem var(--mono);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .text-link {
@@ -3185,6 +3204,11 @@ p {
   font-size: 0.5625rem;
   font-weight: 500;
   white-space: nowrap;
+}
+
+.question-analysis .text-link {
+  align-self: flex-start;
+  padding-top: 2px;
 }
 
 .no-results {
@@ -6675,16 +6699,9 @@ details[open]>.admin-activity-summary svg {
   }
 
   .question-main {
-    grid-template-columns: 36px minmax(180px, 1.5fr) minmax(110px, .9fr) 65px 68px;
+    grid-template-columns: 38px minmax(0, 1fr) auto auto auto;
     gap: 8px;
-  }
-
-  .question-analysis {
-    grid-template-columns: 1fr 1.8fr;
-  }
-
-  .question-analysis .text-link {
-    grid-column: 2;
+    padding: 11px 12px;
   }
 
   .progress-summary {
@@ -7203,6 +7220,9 @@ details[open]>.admin-activity-summary svg {
   /* Question Cards & Rows */
   .question-list {
     display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-auto-flow: row;
     gap: 8px;
   }
 
@@ -8510,7 +8530,7 @@ details[open]>.admin-activity-summary svg {
 
 :root[data-theme="dark"] .question-card:hover,
 :root[data-theme="dark"] .question-card.fish-card:hover {
-  transform: translateX(6px) !important;
+  transform: translateY(-2px) !important;
   border-color: rgba(56, 189, 248, 0.45);
   border-left-color: var(--ocean-bright);
   background: linear-gradient(90deg,
