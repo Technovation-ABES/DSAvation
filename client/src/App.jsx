@@ -38,6 +38,28 @@ import { MessageBroadcastModal } from "./components/modals/MessageBroadcastModal
 import { AnnouncementsPage } from "./pages/AnnouncementsPage.jsx";
 import PointsPage from "./pages/PointsPage.jsx";
 
+function shuffleSliceDeterministic(items, start, end, seedStr) {
+  if (start < 0 || end - start <= 1) return items;
+  const copy = [...items];
+  let seed = 2166136261;
+  for (let i = 0; i < seedStr.length; i += 1) {
+    seed ^= seedStr.charCodeAt(i);
+    seed = Math.imul(seed, 16777619);
+  }
+  const nextRand = () => {
+    seed += 0x6d2b79f5;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  // Sattolo's cycle guarantees a derangement so no upcoming question stays in its original slot.
+  for (let i = end - 1; i > start; i -= 1) {
+    const j = start + Math.floor(nextRand() * (i - start));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 export function App() {
   const [view, setView] = useState(() => getViewFromPath(window.location.pathname));
 
@@ -266,16 +288,31 @@ export function App() {
   }, [account, profileName, profileDepartment, profileStudyYear, profileGithubUsername, profileLeetcodeUsername, profileCardBgUrl, accountSubmissionMethod, avatarDraftStyle, avatarDraftCustomUrl, avatarDraftSeed]);
 
   const byId = useMemo(() => new Map(questions.map((question) => [question.id, question])), [questions]);
+  const assignedQuestion = club.assignment ? byId.get(Number(club.assignment.questionId)) : null;
   const patterns = useMemo(() => [...new Set(questions.map((item) => item.pattern))].sort((a, b) => a.localeCompare(b)), [questions]);
   const structures = useMemo(() => [...new Set(questions.map((item) => item.structures))].sort((a, b) => a.localeCompare(b)), [questions]);
+  const shuffledLibraryQuestions = useMemo(() => {
+    if (!assignedQuestion?.id) return questions;
+    const assignedIdx = questions.findIndex((item) => Number(item.id) === Number(assignedQuestion.id));
+    if (assignedIdx < 0) return questions;
+    const startIdx = assignedIdx + 1;
+    const endIdx = Math.min(questions.length, startIdx + 10);
+    return shuffleSliceDeterministic(
+      questions,
+      startIdx,
+      endIdx,
+      `${club.assignment?.dateKey || ''}:${assignedQuestion.id}`
+    );
+  }, [questions, assignedQuestion, club.assignment?.dateKey]);
   const visibleQuestions = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const list = questions.filter((item) => (!needle || `${item.title} ${item.id} ${item.topic} ${item.pattern} ${item.structures} ${item.algorithm}`.toLowerCase().includes(needle)) &&
+    const sourceList = sort === 'title' ? questions : shuffledLibraryQuestions;
+    const list = sourceList.filter((item) => (!needle || `${item.title} ${item.id} ${item.topic} ${item.pattern} ${item.structures} ${item.algorithm}`.toLowerCase().includes(needle)) &&
       (topic === 'All topics' || item.topic === topic) && (difficulty === 'Any level' || item.difficulty === difficulty) &&
       (structure === 'Any data structure' || item.structures === structure) && (pattern === 'Any pattern' || item.pattern === pattern));
     if (sort === 'title') list.sort((a, b) => a.title.localeCompare(b.title));
     return list;
-  }, [questions, query, topic, difficulty, structure, pattern, sort]);
+  }, [questions, shuffledLibraryQuestions, query, topic, difficulty, structure, pattern, sort]);
 
   useEffect(() => {
     setQuestionPage(1);
@@ -312,7 +349,15 @@ export function App() {
   const isAdmin = account?.role === 'admin';
   const isLeetcodeApproved = Boolean(account && (account.role === 'admin' || account.leetcodeApproval === 'approved'));
   const editingTodayAssignment = club.assignment?.dateKey === localDay();
-  const assignedQuestion = club.assignment ? byId.get(Number(club.assignment.questionId)) : null;
+  const defaultPageAppliedForIdRef = useRef(null);
+  useEffect(() => {
+    if (!assignedQuestion?.id) return;
+    if (defaultPageAppliedForIdRef.current === assignedQuestion.id) return;
+    const idx = visibleQuestions.findIndex((item) => Number(item.id) === Number(assignedQuestion.id));
+    if (idx < 0) return;
+    defaultPageAppliedForIdRef.current = assignedQuestion.id;
+    setQuestionPage(Math.floor(idx / QUESTIONS_PER_PAGE) + 1);
+  }, [assignedQuestion, visibleQuestions]);
   const pendingMembers = members.filter((member) => member.approvalStatus !== 'approved' || member.leetcodeApproval === 'pending');
   const approvedMembers = members.filter((member) => member.approvalStatus === 'approved');
   const displayedMembers = (
@@ -1530,8 +1575,10 @@ export function App() {
           club={club}
           navigate={navigate}
           solvedCount={solvedCount}
+          personalStreak={personalStreak}
           setAuthMode={setAuthMode}
           setAuthOpen={setAuthOpen}
+          allQuestions={questions}
           visibleQuestions={visibleQuestions}
           query={query}
           setQuery={setQuery}

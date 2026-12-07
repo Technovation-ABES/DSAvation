@@ -4,6 +4,7 @@ import { Pill } from '../common/Pill.jsx';
 
 export const QuestionRow = React.memo(function QuestionRow({
   question,
+  displayNumber,
   solved,
   solvedAt,
   onSolve,
@@ -23,7 +24,9 @@ export const QuestionRow = React.memo(function QuestionRow({
       aria-expanded={expanded}
     >
       <div className="question-main">
-        <span className="day-number">{String(question.day).padStart(3, '0')}</span>
+        <span className="day-number">
+          {String(displayNumber ?? question.day).padStart(3, '0')}
+        </span>
         <div className="question-copy">
           <div className="question-title-line">
             <a

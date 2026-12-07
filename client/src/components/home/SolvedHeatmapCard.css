@@ -1,0 +1,796 @@
+/* ==========================================================================
+   SolvedHeatmapCard (Current-Month Cute Gamified Solved Heatmap)
+   Full-canvas Theme-Adaptive Isometric & Topographic SVG Texture
+   Strictly layered behind all UI tiles and controls (isolation: isolate)
+   Theme-aware across: Classic Light, Technovation, Slate Dark, Forest Dark
+   ========================================================================== */
+
+.overview-card.quest-heatmap-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 15px 16px 13px !important;
+  border-radius: 20px !important;
+  background: linear-gradient(155deg, #ffffff 0%, #f1f8ff 54%, #e6f3ff 100%) !important;
+  border: 2px solid #c0daf3 !important;
+  box-shadow:
+    0 5px 0 #b5d1ec,
+    0 12px 26px -10px rgba(14, 52, 92, 0.16) !important;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Theme-Adaptive SVG Texture Layer (strictly behind all content) */
+.quest-bg-texture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.quest-bg-texture .tex-mesh {
+  stroke: rgba(2, 132, 199, 0.1);
+}
+
+.quest-bg-texture .tex-node {
+  fill: rgba(2, 132, 199, 0.18);
+}
+
+.quest-bg-texture .tex-wave1-a {
+  stop-color: rgba(56, 189, 248, 0.15);
+}
+
+.quest-bg-texture .tex-wave1-b {
+  stop-color: rgba(14, 165, 233, 0.12);
+}
+
+.quest-bg-texture .tex-wave2-a {
+  stop-color: rgba(13, 148, 136, 0.08);
+}
+
+.quest-bg-texture .tex-wave2-b {
+  stop-color: rgba(56, 189, 248, 0.16);
+}
+
+.quest-bg-texture .tex-contour {
+  stroke: rgba(2, 132, 199, 0.22);
+}
+
+.quest-bg-texture .tex-contour-alt {
+  stroke: rgba(14, 165, 233, 0.2);
+}
+
+/* Top Bar: Month Pill + Compact Stat Tokens */
+.quest-top-bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.quest-month-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.5px solid #bdd9f2;
+  box-shadow: 0 2px 0 #d4e6f7;
+  color: var(--ocean-dark);
+  font: 700 0.72rem/1 var(--display);
+}
+
+.quest-month-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--orange);
+  box-shadow: 0 0 0 2.5px rgba(249, 115, 22, 0.22);
+}
+
+.quest-tokens-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.quest-token-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 4px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.5px solid #d5e5f5;
+  box-shadow: 0 2px 0 #d5e5f5;
+  font-size: 0.65rem;
+}
+
+.quest-token-icon {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.quest-token-icon.is-flame {
+  background: #ffedd5;
+  color: #ea580c;
+}
+
+.quest-token-icon.is-solved {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.quest-token-icon.is-days {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.quest-token-label {
+  color: var(--muted);
+  font: 500 0.58rem var(--mono);
+}
+
+.quest-token-count {
+  color: var(--ink);
+  font: 700 0.68rem var(--display);
+}
+
+/* Open Calendar Grid Above SVG Textured Canvas */
+.quest-board-tray {
+  position: relative;
+  z-index: 2;
+  padding: 2px 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.quest-weekdays-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 5px;
+}
+
+.quest-weekdays-row span {
+  text-align: center;
+  font: 700 0.5625rem/1 var(--mono);
+  color: #4f6982;
+  text-transform: uppercase;
+  letter-spacing: 0.45px;
+}
+
+.quest-month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.quest-tile-pad {
+  display: block;
+  height: 25px;
+}
+
+/* Cute Tactile Opaque Day Tiles (so SVG texture stays cleanly behind tiles) */
+.quest-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 8px;
+  background: #ffffff;
+  transition: transform 0.14s var(--ease-out), box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.quest-day-tile {
+  width: 100%;
+  height: 25px;
+  cursor: pointer;
+  position: relative;
+  z-index: 2;
+}
+
+.quest-day-num {
+  font: 700 0.625rem/1 var(--mono);
+  color: #3f5972;
+  pointer-events: none;
+}
+
+.quest-tile.level-1 .quest-day-num {
+  color: #083344;
+}
+
+.quest-tile.level-2 .quest-day-num,
+.quest-tile.level-3 .quest-day-num,
+.quest-tile.level-4 .quest-day-num {
+  color: #ffffff;
+}
+
+.quest-day-tile:not(:disabled):not(.is-future):hover,
+.quest-day-tile.is-selected {
+  transform: translateY(-1px) scale(1.06);
+  z-index: 4;
+  border-color: #ea580c;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.18);
+}
+
+.quest-day-tile.is-today {
+  border-color: var(--orange);
+  box-shadow:
+    0 0 0 1.5px rgba(249, 115, 22, 0.45),
+    0 3px 8px rgba(249, 115, 22, 0.22);
+}
+
+.quest-day-tile.is-today .quest-day-num {
+  color: #c2410c;
+  font-weight: 800;
+}
+
+.quest-day-tile.is-today.level-2 .quest-day-num,
+.quest-day-tile.is-today.level-3 .quest-day-num,
+.quest-day-tile.is-today.level-4 .quest-day-num {
+  color: #ffffff;
+}
+
+.quest-day-tile.is-future {
+  background: #f2f7fc !important;
+  border: 1px dashed #c4d7eb !important;
+  box-shadow: none !important;
+  cursor: default;
+}
+
+.quest-day-tile.is-future .quest-day-num {
+  color: #8ba0b5;
+  font-weight: 600;
+}
+
+/* Tile Levels (Classic Light - Oceanic Sky & Gems) */
+.quest-tile.level-0 {
+  background: #ffffff;
+  border-color: #cde0f2;
+  box-shadow: 0 2px 0 rgba(185, 212, 238, 0.72);
+}
+
+.quest-tile.level-1 {
+  background: #7dd3fc;
+  border-color: #38bdf8;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.48), 0 2px 0 rgba(2, 132, 199, 0.28);
+}
+
+.quest-tile.level-2 {
+  background: #38bdf8;
+  border-color: #0284c7;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.4), 0 2px 0 rgba(3, 105, 161, 0.35);
+}
+
+.quest-tile.level-3 {
+  background: #0284c7;
+  border-color: #0369a1;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.3), 0 2px 0 rgba(7, 89, 133, 0.45);
+}
+
+.quest-tile.level-4 {
+  background: #f97316;
+  border-color: #ea580c;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.4), 0 2px 0 rgba(194, 65, 12, 0.45);
+}
+
+/* Guest Overlay */
+.quest-board-tray.is-guest .quest-month-grid {
+  opacity: 0.48;
+}
+
+.quest-guest-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  pointer-events: none;
+}
+
+.quest-guest-overlay span {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1.5px solid #cbdcf0;
+  color: var(--ink);
+  font: 600 0.6875rem var(--display);
+  box-shadow: 0 4px 12px rgba(15, 45, 80, 0.12);
+}
+
+/* Footer: Readout & Legend */
+.quest-card-footer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 22px;
+}
+
+.quest-hint-text {
+  font: 600 0.625rem var(--mono);
+  color: #3d566e;
+}
+
+.quest-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #d5e4f3;
+  font: 600 0.625rem var(--mono);
+  color: #3d566e;
+  margin-left: auto;
+}
+
+.quest-legend .quest-tile {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  cursor: default;
+  box-shadow: none;
+}
+
+.quest-inspect-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #cbdcf0;
+  font-size: 0.6875rem;
+}
+
+.quest-inspect-pill strong {
+  color: var(--ocean-dark);
+  font-weight: 700;
+}
+
+.quest-inspect-pill span {
+  color: var(--muted);
+}
+
+/* ==========================================================================
+   Theme Overrides: Technovation (Orange & Club Blue Light)
+   ========================================================================== */
+:root[data-theme="technovation"] .overview-card.quest-heatmap-card {
+  background: linear-gradient(155deg, #fffaf4 0%, #ffffff 48%, #ebf5fc 100%) !important;
+  border: 2px solid #f4772b !important;
+  box-shadow:
+    0 5px 0 #d9641e,
+    0 12px 26px -10px rgba(16, 73, 111, 0.16) !important;
+}
+
+:root[data-theme="technovation"] .quest-bg-texture .tex-mesh {
+  stroke: rgba(21, 95, 145, 0.1);
+}
+
+:root[data-theme="technovation"] .quest-bg-texture .tex-node {
+  fill: rgba(244, 119, 43, 0.2);
+}
+
+:root[data-theme="technovation"] .quest-bg-texture .tex-wave1-a {
+  stop-color: rgba(244, 119, 43, 0.12);
+}
+
+:root[data-theme="technovation"] .quest-bg-texture .tex-wave1-b {
+  stop-color: rgba(21, 95, 145, 0.12);
+}
+
+:root[data-theme="technovation"] .quest-bg-texture .tex-wave2-a {
+  stop-color: rgba(21, 95, 145, 0.1);
+}
+
+:root[data-theme="technovation"] .quest-bg-texture .tex-wave2-b {
+  stop-color: rgba(21, 95, 145, 0.16);
+}
+
+:root[data-theme="technovation"] .quest-bg-texture .tex-contour {
+  stroke: rgba(244, 119, 43, 0.26);
+}
+
+:root[data-theme="technovation"] .quest-bg-texture .tex-contour-alt {
+  stroke: rgba(21, 95, 145, 0.24);
+}
+
+:root[data-theme="technovation"] .quest-month-pill {
+  background: #fff1e8;
+  border-color: #f6c9ad;
+  box-shadow: 0 2px 0 #f6c9ad;
+  color: #10496f;
+}
+
+:root[data-theme="technovation"] .quest-token-pill {
+  border-color: #d4e3ef;
+  box-shadow: 0 2px 0 #d4e3ef;
+}
+
+:root[data-theme="technovation"] .quest-weekdays-row span,
+:root[data-theme="technovation"] .quest-hint-text,
+:root[data-theme="technovation"] .quest-legend {
+  color: #3e5b73;
+}
+
+:root[data-theme="technovation"] .quest-day-tile.is-future {
+  background: #f5f8fc !important;
+  border-color: #cbdbe8 !important;
+}
+
+:root[data-theme="technovation"] .quest-tile.level-0 {
+  background: #ffffff;
+  border-color: #cfe0ee;
+  box-shadow: 0 2px 0 rgba(185, 208, 228, 0.7);
+}
+
+:root[data-theme="technovation"] .quest-tile.level-1 {
+  background: #9ad0f0;
+  border-color: #6ab5e2;
+}
+
+:root[data-theme="technovation"] .quest-tile.level-1 .quest-day-num {
+  color: #0b3452;
+}
+
+:root[data-theme="technovation"] .quest-tile.level-2 {
+  background: #3d8ec2;
+  border-color: #1d6fa3;
+}
+
+:root[data-theme="technovation"] .quest-tile.level-3 {
+  background: #155f91;
+  border-color: #10496f;
+}
+
+:root[data-theme="technovation"] .quest-tile.level-4 {
+  background: #f4772b;
+  border-color: #c95718;
+}
+
+/* ==========================================================================
+   Theme Overrides: Slate Dark
+   ========================================================================== */
+:root[data-theme="dark"] .overview-card.quest-heatmap-card {
+  background: linear-gradient(155deg, #1d253d 0%, #161c2e 55%, #111626 100%) !important;
+  border: 2px solid #354166 !important;
+  box-shadow:
+    0 5px 0 #0b0e18,
+    0 14px 28px -10px rgba(0, 0, 0, 0.55) !important;
+}
+
+:root[data-theme="dark"] .quest-bg-texture .tex-mesh {
+  stroke: rgba(142, 182, 255, 0.11);
+}
+
+:root[data-theme="dark"] .quest-bg-texture .tex-node {
+  fill: rgba(197, 215, 255, 0.22);
+}
+
+:root[data-theme="dark"] .quest-bg-texture .tex-wave1-a {
+  stop-color: rgba(142, 182, 255, 0.14);
+}
+
+:root[data-theme="dark"] .quest-bg-texture .tex-wave1-b {
+  stop-color: rgba(90, 120, 210, 0.14);
+}
+
+:root[data-theme="dark"] .quest-bg-texture .tex-wave2-a {
+  stop-color: rgba(66, 110, 194, 0.12);
+}
+
+:root[data-theme="dark"] .quest-bg-texture .tex-wave2-b {
+  stop-color: rgba(142, 182, 255, 0.14);
+}
+
+:root[data-theme="dark"] .quest-bg-texture .tex-contour {
+  stroke: rgba(142, 182, 255, 0.26);
+}
+
+:root[data-theme="dark"] .quest-bg-texture .tex-contour-alt {
+  stroke: rgba(197, 215, 255, 0.2);
+}
+
+:root[data-theme="dark"] .quest-month-pill {
+  background: #1c243b;
+  border-color: rgba(142, 182, 255, 0.3);
+  box-shadow: 0 2px 0 #0e1322;
+  color: #dbe6ff;
+}
+
+:root[data-theme="dark"] .quest-token-pill {
+  background: #1c243b;
+  border-color: #2e395c;
+  box-shadow: 0 2px 0 #0e1322;
+}
+
+:root[data-theme="dark"] .quest-token-icon.is-flame {
+  background: rgba(251, 146, 60, 0.18);
+  color: #fb923c;
+}
+
+:root[data-theme="dark"] .quest-token-icon.is-solved {
+  background: rgba(52, 211, 153, 0.18);
+  color: #34d399;
+}
+
+:root[data-theme="dark"] .quest-token-icon.is-days {
+  background: rgba(142, 182, 255, 0.18);
+  color: #8eb6ff;
+}
+
+:root[data-theme="dark"] .quest-token-count {
+  color: #eef2fb;
+}
+
+:root[data-theme="dark"] .quest-weekdays-row span,
+:root[data-theme="dark"] .quest-hint-text {
+  color: #a9b4d0;
+}
+
+:root[data-theme="dark"] .quest-legend {
+  background: rgba(22, 27, 43, 0.9);
+  border-color: #2e395c;
+  color: #a9b4d0;
+}
+
+:root[data-theme="dark"] .quest-day-num {
+  color: #c5d1ea;
+}
+
+:root[data-theme="dark"] .quest-day-tile.is-today .quest-day-num {
+  color: #fb923c;
+}
+
+:root[data-theme="dark"] .quest-day-tile.is-future {
+  background: #141a2b !important;
+  border-color: #283252 !important;
+}
+
+:root[data-theme="dark"] .quest-day-tile.is-future .quest-day-num {
+  color: #6b7a9e;
+}
+
+:root[data-theme="dark"] .quest-tile.level-0 {
+  background: #1e2742;
+  border-color: #323f66;
+  box-shadow: 0 2px 0 rgba(9, 12, 20, 0.7);
+}
+
+:root[data-theme="dark"] .quest-tile.level-1 {
+  background: #2b477d;
+  border-color: #3b5fa3;
+}
+
+:root[data-theme="dark"] .quest-tile.level-1 .quest-day-num {
+  color: #dbeafe;
+}
+
+:root[data-theme="dark"] .quest-tile.level-2 {
+  background: #426ec2;
+  border-color: #5b87dc;
+}
+
+:root[data-theme="dark"] .quest-tile.level-3 {
+  background: #77a3f7;
+  border-color: #9cbdff;
+}
+
+:root[data-theme="dark"] .quest-tile.level-3 .quest-day-num {
+  color: #0b1121;
+}
+
+:root[data-theme="dark"] .quest-tile.level-4 {
+  background: #fb923c;
+  border-color: #f97316;
+}
+
+:root[data-theme="dark"] .quest-guest-overlay span {
+  background: rgba(22, 27, 43, 0.96);
+  border-color: #3a466e;
+  color: #eef2fb;
+}
+
+:root[data-theme="dark"] .quest-inspect-pill {
+  background: #1c243b;
+  border-color: #313d61;
+}
+
+:root[data-theme="dark"] .quest-inspect-pill strong {
+  color: #8eb6ff;
+}
+
+/* ==========================================================================
+   Theme Overrides: Forest Dark
+   ========================================================================== */
+:root[data-theme="forest"] .overview-card.quest-heatmap-card {
+  background: linear-gradient(155deg, #142c40 0%, #0e1f2e 55%, #091520 100%) !important;
+  border: 2px solid #22445d !important;
+  box-shadow:
+    0 5px 0 #07121b,
+    0 14px 28px -10px rgba(0, 0, 0, 0.55) !important;
+}
+
+:root[data-theme="forest"] .quest-bg-texture .tex-mesh {
+  stroke: rgba(45, 212, 191, 0.11);
+}
+
+:root[data-theme="forest"] .quest-bg-texture .tex-node {
+  fill: rgba(56, 189, 248, 0.22);
+}
+
+:root[data-theme="forest"] .quest-bg-texture .tex-wave1-a {
+  stop-color: rgba(45, 212, 191, 0.14);
+}
+
+:root[data-theme="forest"] .quest-bg-texture .tex-wave1-b {
+  stop-color: rgba(56, 189, 248, 0.14);
+}
+
+:root[data-theme="forest"] .quest-bg-texture .tex-wave2-a {
+  stop-color: rgba(13, 148, 136, 0.14);
+}
+
+:root[data-theme="forest"] .quest-bg-texture .tex-wave2-b {
+  stop-color: rgba(56, 189, 248, 0.12);
+}
+
+:root[data-theme="forest"] .quest-bg-texture .tex-contour {
+  stroke: rgba(45, 212, 191, 0.26);
+}
+
+:root[data-theme="forest"] .quest-bg-texture .tex-contour-alt {
+  stroke: rgba(56, 189, 248, 0.22);
+}
+
+:root[data-theme="forest"] .quest-month-pill {
+  background: #122739;
+  border-color: rgba(45, 212, 191, 0.32);
+  box-shadow: 0 2px 0 #07131d;
+  color: #a7f3d0;
+}
+
+:root[data-theme="forest"] .quest-token-pill {
+  background: #122739;
+  border-color: #21455f;
+  box-shadow: 0 2px 0 #07131d;
+}
+
+:root[data-theme="forest"] .quest-token-icon.is-flame {
+  background: rgba(251, 146, 60, 0.18);
+  color: #fb923c;
+}
+
+:root[data-theme="forest"] .quest-token-icon.is-solved {
+  background: rgba(45, 212, 191, 0.18);
+  color: #2dd4bf;
+}
+
+:root[data-theme="forest"] .quest-token-icon.is-days {
+  background: rgba(56, 189, 248, 0.18);
+  color: #38bdf8;
+}
+
+:root[data-theme="forest"] .quest-token-count {
+  color: #f0f9ff;
+}
+
+:root[data-theme="forest"] .quest-weekdays-row span,
+:root[data-theme="forest"] .quest-hint-text {
+  color: #8cc2de;
+}
+
+:root[data-theme="forest"] .quest-legend {
+  background: rgba(14, 30, 44, 0.9);
+  border-color: #21455f;
+  color: #8cc2de;
+}
+
+:root[data-theme="forest"] .quest-day-num {
+  color: #bae6fd;
+}
+
+:root[data-theme="forest"] .quest-day-tile.is-today .quest-day-num {
+  color: #fb923c;
+}
+
+:root[data-theme="forest"] .quest-day-tile.is-future {
+  background: #0d1d2b !important;
+  border-color: #1c3a52 !important;
+}
+
+:root[data-theme="forest"] .quest-day-tile.is-future .quest-day-num {
+  color: #5e89a6;
+}
+
+:root[data-theme="forest"] .quest-tile.level-0 {
+  background: #142c40;
+  border-color: #244b69;
+  box-shadow: 0 2px 0 rgba(5, 12, 18, 0.7);
+}
+
+:root[data-theme="forest"] .quest-tile.level-1 {
+  background: #115e59;
+  border-color: #0f766e;
+}
+
+:root[data-theme="forest"] .quest-tile.level-1 .quest-day-num {
+  color: #ccfbf1;
+}
+
+:root[data-theme="forest"] .quest-tile.level-2 {
+  background: #0d9488;
+  border-color: #14b8a6;
+}
+
+:root[data-theme="forest"] .quest-tile.level-3 {
+  background: #2dd4bf;
+  border-color: #5eead4;
+}
+
+:root[data-theme="forest"] .quest-tile.level-3 .quest-day-num {
+  color: #042f2e;
+}
+
+:root[data-theme="forest"] .quest-tile.level-4 {
+  background: #fb923c;
+  border-color: #f97316;
+}
+
+:root[data-theme="forest"] .quest-guest-overlay span {
+  background: rgba(14, 30, 44, 0.96);
+  border-color: #28516f;
+  color: #f0f9ff;
+}
+
+:root[data-theme="forest"] .quest-inspect-pill {
+  background: #122739;
+  border-color: #21455f;
+}
+
+:root[data-theme="forest"] .quest-inspect-pill strong {
+  color: #5eead4;
+}
+
+/* ==========================================================================
+   Responsive Adjustments
+   ========================================================================== */
+@media (max-width: 560px) {
+  .overview-card.quest-heatmap-card {
+    padding: 13px 13px 12px !important;
+    gap: 8px;
+  }
+
+  .quest-day-tile,
+  .quest-tile-pad {
+    height: 22px;
+  }
+
+  .quest-token-pill {
+    padding: 3px 8px 3px 4px;
+    font-size: 0.625rem;
+  }
+}

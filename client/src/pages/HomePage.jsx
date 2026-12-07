@@ -2,9 +2,11 @@ import React from 'react';
 import { Icon } from '../components/common/Icon.jsx';
 import { Pill } from '../components/common/Pill.jsx';
 import { MemberAvatar } from '../components/common/MemberAvatar.jsx';
-import { HeroTitleTypewriter } from '../components/home/HeroTitleTypewriter.jsx';
+import { HeroFactBanner } from '../components/home/HeroFactBanner.jsx';
+import { SolvedHeatmapCard } from '../components/home/SolvedHeatmapCard.jsx';
 import { QuestionActionsGuide } from '../components/home/QuestionActionsGuide.jsx';
 import { QuestionRow } from '../components/home/QuestionRow.jsx';
+import { QUESTIONS_PER_PAGE } from '../data/constants.js';
 
 export function HomePage({
   account,
@@ -12,8 +14,10 @@ export function HomePage({
   club,
   navigate,
   solvedCount,
+  personalStreak = { current: 0, best: 0 },
   setAuthMode,
   setAuthOpen,
+  allQuestions,
   visibleQuestions,
   query,
   setQuery,
@@ -39,6 +43,12 @@ export function HomePage({
   safeQuestionPage,
   setQuestionPage,
 }) {
+  const hour = new Date().getHours();
+  const timeGreeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const displayName = account
+    ? (account.name?.trim().split(' ')[0] || 'Coder')
+    : '';
+
   return (
     <main className="content-shell home-page">
       <section className="welcome-row home-welcome-row">
@@ -46,26 +56,30 @@ export function HomePage({
           <div className="hero-mascot-wrapper">
             <img src="/technovation-mascot.webp" alt="Technovation Club Mascot" className="hero-mascot-img" />
           </div>
-          <div className="hero-content">
-            <div className="eyebrow">
-              <span className="eyebrow-line" />
-              TECHNOVATION DSA SERIES
+          <div className="hero-content hero-greeting">
+            <div className="hero-time-pill">
+              <Icon name={hour >= 17 || hour < 6 ? 'moon' : 'sun'} size={13} />
+              <span>{account ? timeGreeting : 'Welcome'}</span>
             </div>
-            <HeroTitleTypewriter />
-            <p className="hero-subtitle">
-              A shared question library for focused practice, personal progress, and the club’s daily challenge.
-            </p>
+            {account ? (
+              <>
+                <h1 className="hero-greeting-title">
+                  Hey, <em>{displayName}</em>
+                </h1>
+                <HeroFactBanner questions={allQuestions} />
+              </>
+            ) : (
+              <>
+                <h1 className="hero-greeting-title">
+                  Welcome to <em>DSAvation</em>
+                </h1>
+                <HeroFactBanner questions={allQuestions} />
+              </>
+            )}
           </div>
         </div>
-        <div className="hero-index">
-          <span>THE CURRICULUM</span>
-          <strong>220</strong>
-          <small>DSA QUESTIONS</small>
-        </div>
-      </section>
 
-      <section className="overview-grid" aria-label="Club and personal overview">
-        <article className="overview-card today-card">
+        <article className="overview-card today-card hero-qotd-card">
           <div className="card-fluid-mesh" aria-hidden="true">
             <span className="fluid-blob fluid-blob-1" />
             <span className="fluid-blob fluid-blob-2" />
@@ -113,37 +127,74 @@ export function HomePage({
             )}
           </div>
         </article>
+      </section>
+
+      <section className="overview-grid" aria-label="Club and personal overview">
+        <SolvedHeatmapCard
+          account={account}
+          progress={progress}
+          solvedCount={solvedCount}
+        />
         <article className="overview-card personal-card">
           <div className="card-kicker">YOUR PRIVATE TRACKER</div>
-          <div className="personal-stat">
-            <strong>{account ? solvedCount : '—'}</strong>
-            <span>
-              <b>{account ? `${Math.round((solvedCount / 220) * 100)}%` : 'Personal'}</b>
-              <br />
-              {account ? 'of the 220 questions tracked' : 'progress stays private'}
-            </span>
+
+          <div className="personal-hero-row">
+            <div className="personal-stat">
+              <strong>{account ? solvedCount : '—'}</strong>
+              <span>
+                <b>{account ? `${Math.round((solvedCount / 220) * 100)}%` : 'Personal'}</b>
+                <br />
+                {account ? 'of 220 tracked' : 'progress stays private'}
+              </span>
+            </div>
+
+            <div
+              className={`personal-flame-badge ${account && (solvedCount > 0 || personalStreak.current > 0) ? 'is-lit' : 'is-idle'}`}
+              title={account ? `${personalStreak.current} day personal streak` : 'Sign in to ignite your streak'}
+            >
+              <img src="/streak-flame.png" alt="Practice streak flame" className="personal-flame-img" />
+              <div className="personal-streak-meta">
+                <strong>{account ? personalStreak.current : 0}</strong>
+                <span>{account && personalStreak.current === 1 ? 'day streak' : 'days streak'}</span>
+              </div>
+            </div>
           </div>
-          <div className="personal-track">
-            <i style={{ width: `${account ? Math.min(100, (solvedCount / 220) * 100) : 0}%` }} />
+
+          <div className="personal-track" aria-hidden="true">
+            <i
+              style={{
+                width: `${account ? Math.min(100, (solvedCount / 220) * 100) : 0}%`,
+                minWidth: account && solvedCount > 0 ? '10px' : '0px',
+              }}
+            />
           </div>
+
           <p>
             {account
-              ? 'Your manual checkmarks are visible only to you. They never add club points.'
+              ? 'Manual checkmarks stay visible only to you and never add club points.'
               : 'Sign in to save which questions you have solved.'}
           </p>
-          <button
-            className="text-button"
-            onClick={() => {
-              if (!account) {
-                setAuthMode('login');
-                setAuthOpen(true);
-                return;
-              }
-              navigate('activity');
-            }}
-          >
-            {account ? 'View activity' : 'Sign in to track'} <Icon name="arrow" size={14} />
-          </button>
+
+          <div className="personal-card-foot">
+            <button
+              className="text-button"
+              onClick={() => {
+                if (!account) {
+                  setAuthMode('login');
+                  setAuthOpen(true);
+                  return;
+                }
+                navigate('activity');
+              }}
+            >
+              {account ? 'View activity' : 'Sign in to track'} <Icon name="arrow" size={14} />
+            </button>
+            {account && (
+              <span className="personal-best-pill" title="Longest personal solve streak">
+                Best streak: {personalStreak.best}d
+              </span>
+            )}
+          </div>
         </article>
         <article className="overview-card community-card">
           <div className="card-kicker">
@@ -270,12 +321,18 @@ export function HomePage({
             </button>
           </div>
           <QuestionActionsGuide />
-          <div className="question-list">
+          <div
+            className="question-list"
+            style={{
+              '--question-rows': Math.max(1, Math.ceil(paginatedQuestions.length / 2)),
+            }}
+          >
             {visibleQuestions.length ? (
-              paginatedQuestions.map((question) => (
+              paginatedQuestions.map((question, index) => (
                 <QuestionRow
                   key={question.id}
                   question={question}
+                  displayNumber={(safeQuestionPage - 1) * QUESTIONS_PER_PAGE + index + 1}
                   solved={Boolean(progress[question.id] || clubLocked[question.id])}
                   solvedAt={progress[question.id]}
                   locked={Boolean(clubLocked[question.id])}
