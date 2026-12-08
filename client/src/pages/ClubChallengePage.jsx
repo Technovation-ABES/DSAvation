@@ -211,7 +211,7 @@ export function ClubChallengePage({
       <div className="page-heading">
         <div>
           <h1>
-            Show up. Ship a solution<span>.</span>
+            Today&apos;s problem. Your move<span>.</span>
           </h1>
         </div>
         <div className="club-heading-meta">
