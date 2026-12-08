@@ -8000,13 +8000,21 @@ details[open]>.admin-activity-summary svg {
   --muted: #8e9ab4;
   --line: #2a3148;
   --line-dark: #3a4462;
-  --ocean: #8eb6ff;
+  /* --ocean: #8eb6ff;
   --ocean-dark: #6d96e8;
   --ocean-light: #1a2744;
   --ocean-bright: #c5d7ff;
   --green: #9eb4ff;
   --green-dark: #7f9af0;
-  --green-light: #1a223c;
+  --green-light: #1a223c; */
+  --ocean: #38bdf8;
+--ocean-dark: #0284c7;
+--ocean-light: #082f49;
+--ocean-bright: #7dd3fc;
+
+--green: #2dd4bf;
+--green-dark: #0f766e;
+--green-light: #0f2f2b;
   --coral: #fb923c;
   --orange: #fb923c;
   --orange-soft: #431407;
