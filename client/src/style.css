@@ -13567,6 +13567,7 @@ details[open]>.admin-activity-summary svg {
   display: flex;
   align-items: flex-start;
   text-align: left;
+  white-space: normal;
   gap: 10px;
   padding: 13px 16px;
   border: 0;
@@ -13575,6 +13576,11 @@ details[open]>.admin-activity-summary svg {
   color: inherit;
   cursor: pointer;
   transition: background-color 0.16s ease;
+}
+
+.notification-item > div {
+  flex: 1;
+  min-width: 0;
 }
 
 .notification-item:hover {
