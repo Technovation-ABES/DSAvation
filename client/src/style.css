@@ -6362,15 +6362,15 @@ details[open]>.admin-activity-summary svg {
   font: 0.5rem var(--mono);
 }
 
-.rank-1 {
+.rank.rank-1 {
   color: #b5813e;
 }
 
-.rank-2 {
+.rank.rank-2 {
   color: #788891;
 }
 
-.rank-3 {
+.rank.rank-3 {
   color: #a9785c;
 }
 
@@ -9625,17 +9625,17 @@ details[open]>.admin-activity-summary svg {
 
 .overall-medal.rank-1 {
   background: linear-gradient(135deg, #fde68a, #f59e0b);
-  color: #78350f;
+  color: #451a03;
 }
 
 .overall-medal.rank-2 {
   background: linear-gradient(135deg, #e2e8f0, #94a3b8);
-  color: #1e293b;
+  color: #0f172a;
 }
 
 .overall-medal.rank-3 {
   background: linear-gradient(135deg, #fed7aa, #ea580c);
-  color: #7c2d12;
+  color: #431407;
 }
 
 .leaderboard-row.overall-top-1 {
@@ -13143,15 +13143,15 @@ details[open]>.admin-activity-summary svg {
   color: #a9b4d0 !important;
 }
 
-:root[data-theme="dark"] .rank-1 {
+:root[data-theme="dark"] .rank.rank-1 {
   color: #f5d76e;
 }
 
-:root[data-theme="dark"] .rank-2 {
+:root[data-theme="dark"] .rank.rank-2 {
   color: #e2e8f0;
 }
 
-:root[data-theme="dark"] .rank-3 {
+:root[data-theme="dark"] .rank.rank-3 {
   color: #e0a36a;
 }
 

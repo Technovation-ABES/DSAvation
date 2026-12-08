@@ -327,15 +327,15 @@
   border: 1px solid #78a9c8;
 }
 
-:root[data-theme="technovation"] .rank-1 {
+:root[data-theme="technovation"] .rank.rank-1 {
   color: #b65a13;
 }
 
-:root[data-theme="technovation"] .rank-2 {
+:root[data-theme="technovation"] .rank.rank-2 {
   color: #64748b;
 }
 
-:root[data-theme="technovation"] .rank-3 {
+:root[data-theme="technovation"] .rank.rank-3 {
   color: #bd5a1b;
 }
 
