@@ -1,9 +1,15 @@
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon as IconifyIcon } from '@iconify/react';
 import { Icon } from '../common/Icon.jsx';
 import { MemberAvatar } from '../common/MemberAvatar.jsx';
 import { api } from '../../api/client.js';
+import {
+  ANNOUNCEMENTS_SEEN_EVENT,
+  ANNOUNCEMENTS_UPDATED_EVENT,
+  getSeenAnnouncementIds,
+  markAnnouncementsSeen,
+} from '../../utils/announcementsSeen.js';
 
 export const Navbar = React.memo(function Navbar({
   view,
@@ -25,43 +31,96 @@ export const Navbar = React.memo(function Navbar({
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [announcements, setAnnouncements] = useState([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [seenIds, setSeenIds] = useState(() => getSeenAnnouncementIds(account?.id));
+  const [justUnreadIds, setJustUnreadIds] = useState(() => new Set());
 
   const notificationRef = useRef(null);
+  const accountId = account?.id || '';
 
-  // Fetch announcements for both admin and members
-  useEffect(() => {
-    if (!notificationsOpen || !account) return;
-
-    let active = true;
-
-    async function loadAnnouncements() {
-      setNotificationsLoading(true);
-
+  const loadAnnouncements = useCallback(
+    async ({ showLoading = false } = {}) => {
+      if (!accountId) {
+        setAnnouncements([]);
+        return;
+      }
+      if (showLoading) setNotificationsLoading(true);
       try {
         const result = await api('/announcements');
-
-        if (active) {
-          setAnnouncements(
-            Array.isArray(result.announcements)
-              ? result.announcements
-              : []
-          );
-        }
+        setAnnouncements(Array.isArray(result.announcements) ? result.announcements : []);
       } catch (error) {
         console.error('Failed to load announcements:', error);
       } finally {
-        if (active) {
-          setNotificationsLoading(false);
-        }
+        if (showLoading) setNotificationsLoading(false);
+      }
+    },
+    [accountId]
+  );
+
+  // Sync seen announcement IDs whenever account changes or AnnouncementsPage marks them read
+  useEffect(() => {
+    setSeenIds(getSeenAnnouncementIds(accountId));
+  }, [accountId]);
+
+  useEffect(() => {
+    function handleSeenSync(event) {
+      if (!accountId || (event.detail?.userId && event.detail.userId !== accountId)) return;
+      setSeenIds(getSeenAnnouncementIds(accountId));
+    }
+    function handleUpdatedSync(event) {
+      if (Array.isArray(event.detail?.announcements)) {
+        setAnnouncements(event.detail.announcements);
+      } else {
+        loadAnnouncements();
       }
     }
-
-    loadAnnouncements();
-
+    window.addEventListener(ANNOUNCEMENTS_SEEN_EVENT, handleSeenSync);
+    window.addEventListener(ANNOUNCEMENTS_UPDATED_EVENT, handleUpdatedSync);
     return () => {
-      active = false;
+      window.removeEventListener(ANNOUNCEMENTS_SEEN_EVENT, handleSeenSync);
+      window.removeEventListener(ANNOUNCEMENTS_UPDATED_EVENT, handleUpdatedSync);
     };
-  }, [notificationsOpen, account]);
+  }, [accountId, loadAnnouncements]);
+
+  // Proactively fetch announcements on sign-in, tab focus, and periodically for unread highlighting
+  useEffect(() => {
+    if (!accountId) {
+      setAnnouncements([]);
+      return;
+    }
+    loadAnnouncements();
+    const handleFocus = () => loadAnnouncements();
+    window.addEventListener('focus', handleFocus);
+    const interval = window.setInterval(() => loadAnnouncements(), 60000);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      window.clearInterval(interval);
+    };
+  }, [accountId, loadAnnouncements]);
+
+  // Refresh list whenever notification dropdown opens
+  useEffect(() => {
+    if (!notificationsOpen || !accountId) return;
+    loadAnnouncements({ showLoading: announcements.length === 0 });
+  }, [notificationsOpen, accountId, loadAnnouncements]);
+
+  const unreadIds = new Set(
+    announcements.filter((item) => item?.id && !seenIds.has(String(item.id))).map((item) => String(item.id))
+  );
+  const unreadCount = unreadIds.size;
+
+  const toggleNotifications = () => {
+    setNotificationsOpen((previous) => {
+      const next = !previous;
+      if (next && accountId) {
+        setJustUnreadIds(new Set(unreadIds));
+        const allIds = announcements.map((item) => item?.id).filter(Boolean);
+        if (allIds.length > 0) {
+          markAnnouncementsSeen(accountId, allIds);
+        }
+      }
+      return next;
+    });
+  };
 
   // Close dropdown on outside click or Escape
   useEffect(() => {
@@ -202,21 +261,32 @@ export const Navbar = React.memo(function Navbar({
             <div className="notification-wrap" ref={notificationRef}>
               <button
                 type="button"
-                className={`notification-trigger ${
-                  notificationsOpen ? 'active' : ''
+                className={`notification-trigger ${notificationsOpen ? 'active' : ''} ${
+                  unreadCount > 0 ? 'has-unread' : ''
                 }`}
-                onClick={() =>
-                  setNotificationsOpen((previous) => !previous)
+                onClick={toggleNotifications}
+                aria-label={
+                  unreadCount > 0
+                    ? `Announcements (${unreadCount} new)`
+                    : 'Announcements'
                 }
-                aria-label="Announcements"
                 aria-expanded={notificationsOpen}
-                title="Announcements"
+                title={
+                  unreadCount > 0
+                    ? `${unreadCount} new announcement${unreadCount === 1 ? '' : 's'}`
+                    : 'Announcements'
+                }
               >
                 <IconifyIcon
-                  icon="mdi:bell-outline"
+                  icon={unreadCount > 0 ? 'mdi:bell-ring-outline' : 'mdi:bell-outline'}
                   width={19}
                   height={19}
                 />
+                {unreadCount > 0 && (
+                  <span className="notification-badge" aria-hidden="true">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
               </button>
 
               {notificationsOpen && (
@@ -232,27 +302,33 @@ export const Navbar = React.memo(function Navbar({
                         Loading announcements...
                       </div>
                     ) : announcements.length > 0 ? (
-                      announcements.slice(0, 5).map((item, index) => (
-                        <article
-                          className="notification-item"
-                          key={item.id || item._id || index}
-                        >
-                          <span className="notification-dot" />
+                      announcements.slice(0, 5).map((item, index) => {
+                        const itemId = String(item.id || item._id || '');
+                        const isUnread = Boolean(itemId && justUnreadIds.has(itemId));
+                        return (
+                          <button
+                            type="button"
+                            className={`notification-item ${isUnread ? 'is-unread' : ''}`}
+                            key={itemId || index}
+                            onClick={openAnnouncements}
+                          >
+                            <span className="notification-dot" />
 
-                          <div>
-                            <strong>{item.title}</strong>
-                            <p>{item.message}</p>
+                            <div>
+                              <strong>{item.title}</strong>
+                              <p>{item.message}</p>
 
-                            {(item.createdAt || item.created_at) && (
-                              <small>
-                                {new Date(
-                                  item.createdAt || item.created_at
-                                ).toLocaleDateString('en-IN')}
-                              </small>
-                            )}
-                          </div>
-                        </article>
-                      ))
+                              {(item.createdAt || item.created_at) && (
+                                <small>
+                                  {new Date(
+                                    item.createdAt || item.created_at
+                                  ).toLocaleDateString('en-IN')}
+                                </small>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })
                     ) : (
                       <div className="notification-empty">
                         No announcements yet.

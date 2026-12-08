@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Icon as IconifyIcon } from "@iconify/react";
 import { api } from "../api/client.js";
+import { markAnnouncementsSeen, notifyAnnouncementsUpdated } from "../utils/announcementsSeen.js";
 import "./AnnouncementsPage.css";
 
 export function AnnouncementsPage({ account, isAdmin }) {
@@ -28,7 +29,13 @@ export function AnnouncementsPage({ account, isAdmin }) {
       setError("");
 
       const result = await api("/announcements");
-      setAnnouncements(result.announcements || []);
+      const loaded = Array.isArray(result.announcements) ? result.announcements : [];
+      setAnnouncements(loaded);
+      markAnnouncementsSeen(
+        account?.id,
+        loaded.map((item) => item.id).filter(Boolean)
+      );
+      notifyAnnouncementsUpdated(loaded);
 
       if (isAdmin) {
         const memberResult = await api("/members?pageSize=100");
@@ -130,9 +137,11 @@ export function AnnouncementsPage({ account, isAdmin }) {
         method: "DELETE",
       });
 
-      setAnnouncements((previous) =>
-        previous.filter((item) => item.id !== announcementId)
-      );
+      setAnnouncements((previous) => {
+        const next = previous.filter((item) => item.id !== announcementId);
+        notifyAnnouncementsUpdated(next);
+        return next;
+      });
 
       setConfirmDelete(null);
       setSuccess("Announcement deleted successfully!");
@@ -159,9 +168,11 @@ export function AnnouncementsPage({ account, isAdmin }) {
         method: "POST",
       });
 
-      setAnnouncements((previous) =>
-        previous.filter((item) => item.id !== announcementId)
-      );
+      setAnnouncements((previous) => {
+        const next = previous.filter((item) => item.id !== announcementId);
+        notifyAnnouncementsUpdated(next);
+        return next;
+      });
 
       setConfirmDelete(null);
       setSuccess("Announcement hidden from your account.");
@@ -187,9 +198,6 @@ export function AnnouncementsPage({ account, isAdmin }) {
       {/* HEADER */}
       <div className="announcements-header">
         <div>
-          <span className="announcements-eyebrow">
-            DSAVATION • COMMUNICATION
-          </span>
           <h1>Announcements</h1>
           <p>Stay updated with the latest club announcements.</p>
         </div>
@@ -346,7 +354,7 @@ export function AnnouncementsPage({ account, isAdmin }) {
         </div>
 
         {loading ? (
-          <p>Loading announcements...</p>
+          <p className="announcement-loading">Loading announcements...</p>
         ) : announcements.length === 0 ? (
           <div className="announcement-empty">
             <IconifyIcon icon="mdi:bullhorn-outline" width={42} />

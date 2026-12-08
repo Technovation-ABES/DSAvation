@@ -144,7 +144,6 @@ export const ProgressHeatmap = React.memo(function ProgressHeatmap({ progress })
     <section className="panel heatmap-panel" aria-labelledby="progress-heatmap-title">
       <div className="panel-heading heatmap-header">
         <div>
-          <div className="eyebrow"><span className="eyebrow-line" />YOUR CLUB ACTIVITY</div>
           <h2 id="progress-heatmap-title">Question activity</h2>
         </div>
       </div>

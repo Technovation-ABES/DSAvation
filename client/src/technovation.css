@@ -115,11 +115,31 @@
   box-shadow: 0 4px 12px rgba(4, 34, 54, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
-:root[data-theme="technovation"] .theme-toggle {
+:root[data-theme="technovation"] .theme-toggle,
+:root[data-theme="technovation"] .topbar .notification-trigger {
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(220, 238, 250, 0.34);
   color: #ffffff;
   box-shadow: 0 2px 8px rgba(4, 34, 54, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+:root[data-theme="technovation"] .topbar .notification-trigger:hover,
+:root[data-theme="technovation"] .topbar .notification-trigger.active {
+  background: #f4772b;
+  border-color: #f4772b;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(4, 34, 54, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+:root[data-theme="technovation"] .topbar .notification-trigger.has-unread {
+  border-color: #fb923c;
+  background: rgba(244, 119, 43, 0.22);
+  color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(244, 119, 43, 0.35);
+}
+
+:root[data-theme="technovation"] .notification-badge {
+  border-color: #155f91;
 }
 
 :root[data-theme="technovation"] .account-profile-btn.active {
@@ -157,6 +177,30 @@
 :root[data-theme="technovation"] .question-card,
 :root[data-theme="technovation"] .member-directory-card {
   border-left: 3px solid #155f91 !important;
+}
+
+:root[data-theme="technovation"] .club-potion-badge,
+:root[data-theme="technovation"] .backlog-balance-pill {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+
+:root[data-theme="technovation"] .backlog-item {
+  background: #ffffff;
+  border-color: #d9e4ed;
+}
+
+:root[data-theme="technovation"] .podium-pedestal.rank-1 {
+  background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+}
+
+:root[data-theme="technovation"] .podium-pedestal.rank-2 {
+  background: linear-gradient(180deg, #155f91 0%, #0d456b 100%);
+}
+
+:root[data-theme="technovation"] .podium-pedestal.rank-3 {
+  background: linear-gradient(180deg, #ea580c 0%, #9a3412 100%);
 }
 
 :root[data-theme="technovation"] .member-directory-card.has-custom-bg {

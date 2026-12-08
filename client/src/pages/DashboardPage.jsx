@@ -65,10 +65,6 @@ export function DashboardPage({
     <main className="content-shell page-content dashboard-page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">
-            <span className="eyebrow-line" />
-            ADMINISTRATION
-          </div>
           <h1>
             Admin Dashboard<span>.</span>
           </h1>
@@ -77,10 +73,6 @@ export function DashboardPage({
       <section className="panel dashboard-members-panel">
         <div className="panel-heading">
           <div>
-            <div className="eyebrow">
-              <span className="eyebrow-line" />
-              CLUB ACTIVITY
-            </div>
             <h2>Club accounts</h2>
           </div>
           <div className="panel-heading-actions">
@@ -322,10 +314,6 @@ export function DashboardPage({
           onClick={() => setAcceptedSubmissionsOpen((prev) => !prev)}
         >
           <div>
-            <div className="eyebrow">
-              <span className="eyebrow-line" />
-              SCORING CONTROLS
-            </div>
             <h2>Accepted submissions</h2>
           </div>
           <div className="panel-heading-actions">
@@ -465,10 +453,6 @@ export function DashboardPage({
           onClick={() => setAuditCardOpen((prev) => !prev)}
         >
           <div>
-            <div className="eyebrow">
-              <span className="eyebrow-line" />
-              ADMIN AUDIT
-            </div>
             <h2>
               Admin activity <span className="count-badge">{activityPagination.total}</span>
             </h2>
@@ -578,10 +562,6 @@ export function DashboardPage({
 <section className="panel dashboard-announcement-panel water-glass-card compact-announcement-card">
   <div className="panel-heading">
     <div>
-      <div className="eyebrow">
-        <span className="eyebrow-line" />
-        CLUB COMMUNICATION
-      </div>
       <h2>Announcements</h2>
     </div>
 
@@ -613,10 +593,6 @@ export function DashboardPage({
       <section className="panel dashboard-rate-limits-panel water-glass-card">
         <div className="panel-heading">
           <div>
-            <div className="eyebrow">
-              <span className="eyebrow-line" />
-              SECURITY & RATE LIMITS
-            </div>
             <h2>
               Active rate limits {rateLimitCount !== null && <span className="count-badge">{rateLimitCount}</span>}
             </h2>

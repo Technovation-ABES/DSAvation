@@ -230,10 +230,6 @@ export function HomePage({
       {!account && (
         <section className="library-locked panel">
           <div>
-            <div className="eyebrow">
-              <span className="eyebrow-line" />
-              THE QUESTION LIBRARY
-            </div>
             <h2>
               Sign in to access the curriculum<span>.</span>
             </h2>
@@ -255,10 +251,6 @@ export function HomePage({
         <section className="library-section" id="library">
           <div className="section-heading">
             <div>
-              <div className="eyebrow">
-                <span className="eyebrow-line" />
-                THE QUESTION LIBRARY
-              </div>
               <h2>
                 Find your next rep<span>.</span>
               </h2>
@@ -321,33 +313,41 @@ export function HomePage({
             </button>
           </div>
           <QuestionActionsGuide />
-          <div
-            className="question-list"
-            style={{
-              '--question-rows': Math.max(1, Math.ceil(paginatedQuestions.length / 2)),
-            }}
-          >
-            {visibleQuestions.length ? (
-              paginatedQuestions.map((question, index) => (
-                <QuestionRow
-                  key={question.id}
-                  question={question}
-                  displayNumber={(safeQuestionPage - 1) * QUESTIONS_PER_PAGE + index + 1}
-                  solved={Boolean(progress[question.id] || clubLocked[question.id])}
-                  solvedAt={progress[question.id]}
-                  locked={Boolean(clubLocked[question.id])}
-                  onSolve={handleSolve}
-                />
-              ))
-            ) : (
-              <div className="no-results">
-                <span>⌕</span>
-                <strong>No questions match those filters.</strong>
-                <p>Try a different topic, level, or keyword.</p>
-                <button onClick={clearFilters}>Reset filters</button>
+          {visibleQuestions.length ? (() => {
+            const midpoint = Math.ceil(paginatedQuestions.length / 2);
+            const leftColumn = paginatedQuestions.slice(0, midpoint);
+            const rightColumn = paginatedQuestions.slice(midpoint);
+            const renderRow = (question, idx) => (
+              <QuestionRow
+                key={question.id}
+                question={question}
+                displayNumber={(safeQuestionPage - 1) * QUESTIONS_PER_PAGE + idx + 1}
+                solved={Boolean(progress[question.id] || clubLocked[question.id])}
+                solvedAt={progress[question.id]}
+                locked={Boolean(clubLocked[question.id])}
+                onSolve={handleSolve}
+              />
+            );
+            return (
+              <div className="question-columns">
+                <div className="question-list">
+                  {leftColumn.map((question, index) => renderRow(question, index))}
+                </div>
+                {rightColumn.length > 0 && (
+                  <div className="question-list">
+                    {rightColumn.map((question, index) => renderRow(question, midpoint + index))}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            );
+          })() : (
+            <div className="no-results">
+              <span>⌕</span>
+              <strong>No questions match those filters.</strong>
+              <p>Try a different topic, level, or keyword.</p>
+              <button onClick={clearFilters}>Reset filters</button>
+            </div>
+          )}
           {visibleQuestions.length > 0 && totalQuestionPages > 1 && (
             <div className="pagination-controls" aria-label="Question library pages">
               <button

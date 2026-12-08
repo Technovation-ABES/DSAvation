@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { after, before, beforeEach, test } from 'node:test';
 import bcrypt from 'bcryptjs';
 import { ObjectId } from 'mongodb';
-import { autoAssignDailyQuestion, getNextMidnightIST, getNextQuestionForDate, handleApiFetch, isAssignmentSolutionPath, isOnAssignmentDay, parsePersonalCommitUrl, resolveCommitInput } from '../server/api.js';
+import { autoAssignDailyQuestion, getNextMidnightIST, getNextQuestionForDate, handleApiFetch, isAssignmentSolutionPath, isOnAssignmentDay, isWithinLast24Hours, parsePersonalCommitUrl, resolveCommitInput } from '../server/api.js';
 
 const hashToken = (value) => createHash('sha256').update(value).digest('hex');
 
@@ -31,8 +31,14 @@ function matchesValue(value, expected) {
     for (const [operator, operand] of Object.entries(expected)) {
       if (operator === '$exists' && (value !== undefined) !== operand) return false;
       if (operator === '$ne' && (operand === null ? value == null : equalValue(value, operand))) return false;
-      if (operator === '$gt' && !(new Date(value).getTime() > new Date(operand).getTime())) return false;
-      if (operator === '$gte' && !(new Date(value).getTime() >= new Date(operand).getTime())) return false;
+      if (operator === '$gt') {
+        if (typeof value === 'number' && typeof operand === 'number') { if (!(value > operand)) return false; }
+        else if (!(new Date(value).getTime() > new Date(operand).getTime())) return false;
+      }
+      if (operator === '$gte') {
+        if (typeof value === 'number' && typeof operand === 'number') { if (!(value >= operand)) return false; }
+        else if (!(new Date(value).getTime() >= new Date(operand).getTime())) return false;
+      }
       if (operator === '$lte' && !(String(value) <= String(operand))) return false;
       if (operator === '$in' && !operand.some((candidate) => equalValue(value, candidate))) return false;
       if (operator === '$type' && !(typeof value === operand || (operand === 'string' && typeof value === 'string'))) return false;
@@ -2273,4 +2279,188 @@ test('question activity uses club submissions and those completions cannot be un
   const after = await call(db, '/progress', { cookie: member.cookie });
   assert.deepEqual(after.data.progress.map((item) => item.questionId), [217]);
   assert.deepEqual(after.data.activity.map((item) => item.questionId), [217]);
+});
+
+test('recovery potion: earned (+0.5) only with backlog, requires 1 and 24h commit window, grants normal points without changing blaze or punctuality', async () => {
+  const db = new FakeDatabase();
+  const admin = await seedAdmin(db);
+  const cleanUser = await seedUser(db, { name: 'Clean Solver', email: 'clean@abes.ac.in', username: 'clean-gh' });
+  const backlogUser = await seedUser(db, { name: 'Backlog Solver', email: 'backlog@abes.ac.in', username: 'backlog-gh' });
+
+  const todayKey = indiaDay();
+  const todayAssigned = await call(db, '/admin/assignments', {
+    method: 'POST',
+    cookie: admin.cookie,
+    body: { dateKey: todayKey, questionId: 217 },
+  });
+  const todayId = todayAssigned.data.assignment.id;
+
+  // 1. With zero past backlog, solving today's challenge earns 0 recovery balance
+  const cleanSha = 'a1'.repeat(20);
+  commits.set(cleanSha, commitFixture({ sha: cleanSha, username: 'clean-gh', questionId: 217 }));
+  const cleanSub = await call(db, '/submissions', {
+    method: 'POST',
+    cookie: cleanUser.cookie,
+    body: { assignmentId: todayId, commitUrl: `https://github.com/clean-gh/repo/commit/${cleanSha}` },
+  });
+  assert.equal(cleanSub.response.status, 201);
+  assert.equal(cleanSub.data.submission.recoveryEarned, 0);
+  assert.equal(cleanSub.data.recoveryPotions, 0);
+
+  // 2. Seed two past missed assignments directly before today
+  const dayMinus2 = indiaDay(new Date(Date.now() - 2 * 24 * 60 * 60 * 1000));
+  const dayMinus1 = indiaDay(new Date(Date.now() - 1 * 24 * 60 * 60 * 1000));
+  const past1Res = await db.collection('assignments').insertOne({ dateKey: dayMinus2, questionId: 242, createdByName: 'Admin' });
+  const past2Res = await db.collection('assignments').insertOne({ dateKey: dayMinus1, questionId: 1, createdByName: 'Admin' });
+  const past1Id = String(past1Res.insertedId);
+
+  // Verify initial backlog count & balance
+  const initialBacklog = await call(db, '/club/backlog', { cookie: backlogUser.cookie });
+  assert.equal(initialBacklog.response.status, 200);
+  assert.equal(initialBacklog.data.backlogCount, 2);
+  assert.equal(initialBacklog.data.recoveryPotions, 0);
+
+  // Cannot recover with 0 balance
+  const noBalanceAttempt = await call(db, '/submissions/recover', {
+    method: 'POST',
+    cookie: backlogUser.cookie,
+    body: { assignmentId: past1Id, commitUrl: `https://github.com/backlog-gh/repo/commit/${'b1'.repeat(20)}` },
+  });
+  assert.equal(noBalanceAttempt.response.status, 400);
+
+  // Solving today's challenge while having backlog grants +0.5
+  const backlogTodaySha = 'c1'.repeat(20);
+  commits.set(backlogTodaySha, commitFixture({ sha: backlogTodaySha, username: 'backlog-gh', questionId: 217 }));
+  const backlogTodaySub = await call(db, '/submissions', {
+    method: 'POST',
+    cookie: backlogUser.cookie,
+    body: { assignmentId: todayId, commitUrl: `https://github.com/backlog-gh/repo/commit/${backlogTodaySha}` },
+  });
+  assert.equal(backlogTodaySub.response.status, 201);
+  assert.equal(backlogTodaySub.data.submission.recoveryEarned, 0.5);
+  assert.equal(backlogTodaySub.data.recoveryPotions, 0.5);
+
+  // Confirm 0.5 is still insufficient to redeem a backlog question
+  const halfAttempt = await call(db, '/submissions/recover', {
+    method: 'POST',
+    cookie: backlogUser.cookie,
+    body: { assignmentId: past1Id, commitUrl: `https://github.com/backlog-gh/repo/commit/${'b2'.repeat(20)}` },
+  });
+  assert.equal(halfAttempt.response.status, 400);
+
+  // Simulate completing another today's challenge later (+0.5 more => 1.0 total)
+  await db.collection('users').updateOne({ _id: backlogUser.user._id }, { $inc: { recoveryPotions: 0.5 } });
+
+  // Capture leaderboard before recovery (points=1, blaze=145, punctuality=33)
+  const boardBefore = await call(db, '/club/leaderboard', { cookie: backlogUser.cookie });
+  const rowBefore = boardBefore.data.leaderboard.find((r) => r.userId === String(backlogUser.user._id));
+  assert.equal(rowBefore.points, 1);
+  const blazeBefore = rowBefore.blaze;
+  const punctualityBefore = rowBefore.punctuality;
+
+  // Reject commit older than 24 hours without spending potion
+  const oldSha = 'd1'.repeat(20);
+  const oldDate = new Date(Date.now() - 36 * 60 * 60 * 1000).toISOString();
+  const oldCommit = commitFixture({ sha: oldSha, username: 'backlog-gh', questionId: 242 });
+  oldCommit.commit.author.date = oldDate;
+  oldCommit.commit.committer.date = oldDate;
+  commits.set(oldSha, oldCommit);
+  const expiredRecover = await call(db, '/submissions/recover', {
+    method: 'POST',
+    cookie: backlogUser.cookie,
+    body: { assignmentId: past1Id, commitUrl: `https://github.com/backlog-gh/repo/commit/${oldSha}` },
+  });
+  assert.equal(expiredRecover.response.status, 400);
+  assert.match(expiredRecover.data.error, /24 hours/i);
+
+  const afterFailedBacklog = await call(db, '/club/backlog', { cookie: backlogUser.cookie });
+  assert.equal(afterFailedBacklog.data.recoveryPotions, 1);
+
+  // Valid commit within 24 hours succeeds, deducts 1 potion, awards 1 normal point, 0 blaze
+  const recentSha = 'e1'.repeat(20);
+  const recentDate = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+  const recentCommit = commitFixture({ sha: recentSha, username: 'backlog-gh', questionId: 242 });
+  recentCommit.commit.author.date = recentDate;
+  recentCommit.commit.committer.date = recentDate;
+  commits.set(recentSha, recentCommit);
+  const recoverRes = await call(db, '/submissions/recover', {
+    method: 'POST',
+    cookie: backlogUser.cookie,
+    body: { assignmentId: past1Id, commitUrl: `https://github.com/backlog-gh/repo/commit/${recentSha}` },
+  });
+  assert.equal(recoverRes.response.status, 201);
+  assert.equal(recoverRes.data.submission.points, 1);
+  assert.equal(recoverRes.data.submission.aura, 0);
+  assert.equal(recoverRes.data.submission.isRecovery, true);
+  assert.equal(recoverRes.data.recoveryPotions, 0);
+
+  // Backlog drops from 2 to 1 (only past2 remains)
+  const afterRecoverBacklog = await call(db, '/club/backlog', { cookie: backlogUser.cookie });
+  assert.equal(afterRecoverBacklog.data.backlogCount, 1);
+  assert.equal(afterRecoverBacklog.data.backlog[0].id, String(past2Res.insertedId));
+
+  // Leaderboard normal points increased by +1; blaze and punctuality remain completely unchanged
+  const boardAfter = await call(db, '/club/leaderboard', { cookie: backlogUser.cookie });
+  const rowAfter = boardAfter.data.leaderboard.find((r) => r.userId === String(backlogUser.user._id));
+  assert.equal(rowAfter.points, 2);
+  assert.equal(rowAfter.blaze, blazeBefore);
+  assert.equal(rowAfter.punctuality, punctualityBefore);
+});
+
+test('recovery potion via LeetCode direct submission enforces 24-hour window and updates progress', async () => {
+  const db = new FakeDatabase();
+  const lcMember = await seedUser(db, {
+    name: 'LC Recoverer',
+    email: 'lcrecover@abes.ac.in',
+    username: 'lcrecover-gh',
+    leetcodeUsername: 'lc-recover-user',
+    leetcodeApproval: 'approved',
+  });
+  await db.collection('users').updateOne({ _id: lcMember.user._id }, { $set: { recoveryPotions: 1 } });
+
+  const dayMinus1 = indiaDay(new Date(Date.now() - 24 * 60 * 60 * 1000));
+  const pastAssign = await db.collection('assignments').insertOne({ dateKey: dayMinus1, questionId: 242, createdByName: 'Admin' });
+  const pastId = String(pastAssign.insertedId);
+
+  // Stale LeetCode acceptance (> 24h ago) is rejected and potion is preserved
+  const staleTs = Math.floor((Date.now() - 36 * 60 * 60 * 1000) / 1000);
+  leetcodeRecentPayload = {
+    data: {
+      recentSubmissionList: [
+        { title: 'Valid Anagram', titleSlug: 'valid-anagram', timestamp: String(staleTs), statusDisplay: 'Accepted', lang: 'cpp' },
+      ],
+    },
+  };
+  const staleRes = await call(db, '/submissions/recover', {
+    method: 'POST',
+    cookie: lcMember.cookie,
+    body: { assignmentId: pastId, type: 'leetcode' },
+  });
+  assert.equal(staleRes.response.status, 400);
+  assert.match(staleRes.data.error, /24 hours/i);
+
+  // Fresh LeetCode acceptance (1h ago) succeeds
+  await db.collection('rateLimits').deleteMany({});
+  const freshTs = Math.floor((Date.now() - 60 * 60 * 1000) / 1000);
+  leetcodeRecentPayload = {
+    data: {
+      recentSubmissionList: [
+        { title: 'Valid Anagram', titleSlug: 'valid-anagram', timestamp: String(freshTs), statusDisplay: 'Accepted', lang: 'python3' },
+      ],
+    },
+  };
+  const okRes = await call(db, '/submissions/recover', {
+    method: 'POST',
+    cookie: lcMember.cookie,
+    body: { assignmentId: pastId, type: 'leetcode' },
+  });
+  assert.equal(okRes.response.status, 201);
+  assert.equal(okRes.data.submission.points, 1);
+  assert.equal(okRes.data.submission.aura, 0);
+  assert.equal(okRes.data.submission.isRecovery, true);
+  assert.equal(okRes.data.recoveryPotions, 0);
+  assert.equal(isWithinLast24Hours(new Date(freshTs * 1000)), true);
+
+  const meRes = await call(db, '/auth/me', { cookie: lcMember.cookie });
+  assert.equal(meRes.data.user.recoveryPotions, 0);
 });

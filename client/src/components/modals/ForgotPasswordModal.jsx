@@ -36,10 +36,6 @@ export function ForgotPasswordModal({
         <button className="modal-close" onClick={handleClose} aria-label="Close">
           ×
         </button>
-        <div className="eyebrow">
-          <span className="eyebrow-line" />
-          RESET YOUR PASSWORD
-        </div>
         <h2 id="forgot-title">
           Forgot password?<span>.</span>
         </h2>

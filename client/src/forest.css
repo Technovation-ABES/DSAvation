@@ -207,7 +207,6 @@
 }
 
 :root[data-theme="forest"] .font-controls,
-:root[data-theme="forest"] .filter-bar,
 :root[data-theme="forest"] .sort-button,
 :root[data-theme="forest"] .member-search,
 :root[data-theme="forest"] .member-row select,
@@ -298,10 +297,41 @@
 }
 
 :root[data-theme="forest"] .theme-toggle:hover,
-:root[data-theme="forest"] .button-quiet:hover {
+:root[data-theme="forest"] .button-quiet:hover,
+:root[data-theme="forest"] .notification-trigger:hover,
+:root[data-theme="forest"] .notification-trigger.active {
   background: rgba(38, 52, 43, 0.85);
   border-color: rgba(131, 198, 155, 0.35);
   color: var(--green-dark);
+}
+
+:root[data-theme="forest"] .notification-trigger {
+  background: rgba(27, 36, 30, 0.65);
+  border-color: rgba(255, 255, 255, 0.09);
+  color: #a0c0bc;
+  box-shadow:
+    0 2px 6px -1px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="forest"] .notification-trigger.has-unread {
+  border-color: var(--ocean);
+  color: var(--ocean-bright);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
+}
+
+:root[data-theme="forest"] .notification-dropdown {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+:root[data-theme="forest"] .notification-item.is-unread {
+  background: rgba(56, 189, 248, 0.12);
+}
+
+:root[data-theme="forest"] .notification-view-all:hover {
+  color: var(--ocean-bright);
 }
 
 :root[data-theme="forest"] .font-controls button {
@@ -608,8 +638,8 @@
 }
 
 :root[data-theme="forest"] .filter-bar {
-  border-color: var(--line);
-  background: #18211b;
+  border-color: transparent;
+  background: transparent;
 }
 
 :root[data-theme="forest"] .search-input,
@@ -765,15 +795,15 @@
 }
 
 :root[data-theme="forest"] .question-actions-guide {
-  border-color: rgba(56, 189, 248, 0.15);
-  color: #bae6fd;
-  background: rgba(14, 30, 44, 0.75);
+  border-color: transparent;
+  color: var(--muted);
+  background: transparent;
 }
 
 :root[data-theme="forest"] .question-actions-guide i {
-  border-color: rgba(56, 189, 248, 0.25);
+  border-color: transparent;
   color: var(--ocean-bright);
-  background: #0c1c28;
+  background: transparent;
 }
 
 :root[data-theme="forest"] .question-actions-guide .guide-in-progress {
@@ -813,6 +843,55 @@
 :root[data-theme="forest"] .club-date-badge strong,
 :root[data-theme="forest"] .assignment-counts strong {
   color: #d9e6dc;
+}
+
+:root[data-theme="forest"] .club-potion-badge,
+:root[data-theme="forest"] .backlog-balance-pill {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.32);
+  color: #6ee7b7;
+}
+
+:root[data-theme="forest"] .club-potion-badge strong {
+  color: #6ee7b7;
+}
+
+:root[data-theme="forest"] .backlog-item {
+  background: #202a23;
+  border-color: #344338;
+}
+
+:root[data-theme="forest"] .backlog-date {
+  background: #17201a;
+  border-color: #344338;
+  color: #a7f3d0;
+}
+
+:root[data-theme="forest"] .backlog-recover-drawer {
+  background: rgba(19, 28, 22, 0.72);
+  border-top-color: #344338;
+}
+
+:root[data-theme="forest"] .potion-reward-amount-pill,
+:root[data-theme="forest"] .potion-reward-meter-head strong {
+  color: #6ee7b7;
+}
+
+:root[data-theme="forest"] .potion-reward-meter-card {
+  background: rgba(19, 28, 22, 0.75);
+  border-color: rgba(52, 211, 153, 0.26);
+}
+
+:root[data-theme="forest"] .podium-pedestal.rank-1 {
+  background: linear-gradient(180deg, #f59e0b 0%, #92400e 100%);
+}
+
+:root[data-theme="forest"] .podium-pedestal.rank-2 {
+  background: linear-gradient(180deg, #64748b 0%, #1e293b 100%);
+}
+
+:root[data-theme="forest"] .podium-pedestal.rank-3 {
+  background: linear-gradient(180deg, #ea580c 0%, #7c2d12 100%);
 }
 
 :root[data-theme="forest"] .assignment-meta span,

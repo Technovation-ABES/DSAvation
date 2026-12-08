@@ -35,6 +35,8 @@ import { ExplainerModal } from "./components/modals/ExplainerModal.jsx";
 import { RepickModal } from "./components/modals/RepickModal.jsx";
 import { ExportCsvModal } from "./components/modals/ExportCsvModal.jsx";
 import { MessageBroadcastModal } from "./components/modals/MessageBroadcastModal.jsx";
+import { PotionRewardModal } from "./components/modals/PotionRewardModal.jsx";
+import { formatPotionQty } from "./components/common/PotionIcon.jsx";
 import { BlazePointsModal } from "./components/modals/BlazePointsModal.jsx";
 import { AnnouncementsPage } from "./pages/AnnouncementsPage.jsx";
 import PointsPage from "./pages/PointsPage.jsx";
@@ -134,6 +136,9 @@ export function App() {
   const [leaderboard, setLeaderboard] = useState([]);
   const [leaderboardScope, setLeaderboardScope] = useState('daily');
   const [submissions, setSubmissions] = useState([]);
+  const [backlogData, setBacklogData] = useState({ backlog: [], backlogCount: 0, recoveryPotions: 0 });
+  const [recoveryBusyId, setRecoveryBusyId] = useState('');
+  const [potionRewardModal, setPotionRewardModal] = useState({ open: false, earnedAmount: 0.5, totalPotions: 0 });
   const [pending, setPending] = useState([]);
   const [pendingPagination, setPendingPagination] = useState({ page: 1, pageSize: 10, total: 0, totalPages: 1 });
   const [todaySubmissionsData, setTodaySubmissionsData] = useState({ totalAttempted: 0, totalNotAttempted: 0, acceptedCount: 0, pendingCount: 0, submissions: [], notAttempted: [], questionId: null, questionTitle: '' });
@@ -407,13 +412,25 @@ export function App() {
   async function loadMemberData(user = account) {
     if (!user) return;
     try {
-      const [personal, own] = await Promise.all([api('/progress'), api('/submissions?page=1&pageSize=10')]);
+      const [personal, own, backlogRes] = await Promise.all([
+        api('/progress'),
+        api('/submissions?page=1&pageSize=10'),
+        api('/club/backlog').catch(() => null),
+      ]);
       const rows = personal.progress || [];
       const activityRows = personal.activity || rows.filter((item) => item.isClub);
       setProgress(Object.fromEntries(rows.map((item) => [item.questionId, item.solvedAt])));
       setClubLocked(Object.fromEntries(rows.filter((item) => item.isClub).map((item) => [item.questionId, true])));
       setClubActivity(Object.fromEntries(activityRows.map((item) => [item.questionId, item.clubSubmittedAt || item.solvedAt])));
       setSubmissions(own.submissions || []);
+      if (backlogRes) {
+        setBacklogData({
+          backlog: backlogRes.backlog || [],
+          backlogCount: backlogRes.backlogCount ?? (backlogRes.backlog?.length || 0),
+          recoveryPotions: backlogRes.recoveryPotions ?? 0,
+        });
+        setAccount((prev) => (prev ? { ...prev, recoveryPotions: backlogRes.recoveryPotions ?? prev.recoveryPotions } : prev));
+      }
     } catch (error) { setNotice(error.message); }
     if (['lead', 'admin'].includes(user.role)) {
       try {
@@ -1170,7 +1187,21 @@ export function App() {
       console.log('[Submission] Submitting club solution via GitHub:', { assignmentId: club.assignment?.id, commitUrl: cleanCommitUrl });
       const result = await api('/submissions', { method: 'POST', body: { assignmentId: club.assignment?.id, commitUrl: cleanCommitUrl } });
       console.log('[Submission] GitHub submission verified successfully:', result);
-      setCommitUrl(''); setSubmissionHelpOpen(false); setNotice(`GitHub verified your solution. ${result.submission?.points ?? 1} point${(result.submission?.points ?? 1) === 1 ? '' : 's'} added to the club leaderboard.`);
+      const earnedMsg = result.submission?.recoveryEarned > 0
+        ? ` (+${formatPotionQty(result.submission.recoveryEarned)} recovery earned)`
+        : '';
+      setCommitUrl(''); setSubmissionHelpOpen(false); setNotice(`GitHub verified your solution. ${result.submission?.points ?? 1} point${(result.submission?.points ?? 1) === 1 ? '' : 's'} added to the club leaderboard${earnedMsg}.`);
+      if (result.recoveryPotions !== undefined) {
+        setBacklogData((prev) => ({ ...prev, recoveryPotions: result.recoveryPotions }));
+        setAccount((prev) => (prev ? { ...prev, recoveryPotions: result.recoveryPotions } : prev));
+      }
+      if (result.submission?.recoveryEarned > 0) {
+        setPotionRewardModal({
+          open: true,
+          earnedAmount: result.submission.recoveryEarned,
+          totalPotions: result.recoveryPotions ?? result.submission.recoveryEarned,
+        });
+      }
       const qId = club.assignment?.questionId || result.submission?.questionId;
       if (qId) {
         const solvedAt = new Date().toISOString();
@@ -1193,7 +1224,21 @@ export function App() {
         body: { assignmentId: club.assignment?.id, type: 'leetcode' },
       });
       console.log('[Submission] LeetCode submission verified successfully:', result);
-      setNotice(`LeetCode verified your solution! ${result.submission?.points ?? 1} point${(result.submission?.points ?? 1) === 1 ? '' : 's'} added to the club leaderboard.`);
+      const earnedMsg = result.submission?.recoveryEarned > 0
+        ? ` (+${formatPotionQty(result.submission.recoveryEarned)} recovery earned)`
+        : '';
+      setNotice(`LeetCode verified your solution! ${result.submission?.points ?? 1} point${(result.submission?.points ?? 1) === 1 ? '' : 's'} added to the club leaderboard${earnedMsg}.`);
+      if (result.recoveryPotions !== undefined) {
+        setBacklogData((prev) => ({ ...prev, recoveryPotions: result.recoveryPotions }));
+        setAccount((prev) => (prev ? { ...prev, recoveryPotions: result.recoveryPotions } : prev));
+      }
+      if (result.submission?.recoveryEarned > 0) {
+        setPotionRewardModal({
+          open: true,
+          earnedAmount: result.submission.recoveryEarned,
+          totalPotions: result.recoveryPotions ?? result.submission.recoveryEarned,
+        });
+      }
       const qId = club.assignment?.questionId || result.submission?.questionId;
       if (qId) {
         const solvedAt = new Date().toISOString();
@@ -1208,6 +1253,44 @@ export function App() {
       setNotice(error.message);
     } finally {
       setSubmissionBusy(false);
+    }
+  }
+
+  async function recoverBacklogQuestion({ assignmentId, method, commitUrl: rawCommit }) {
+    if (!assignmentId) return false;
+    setRecoveryBusyId(assignmentId);
+    setNotice('');
+    try {
+      const isLeetCode = method === 'leetcode';
+      const body = isLeetCode
+        ? { assignmentId, type: 'leetcode' }
+        : { assignmentId, commitUrl: String(rawCommit || '').trim() };
+      const result = await api('/submissions/recover', { method: 'POST', body });
+      const qId = result.submission?.questionId;
+      const title = qId ? (byId.get(Number(qId))?.title || `LC #${qId}`) : 'missed challenge';
+      if (qId) {
+        const solvedAt = new Date().toISOString();
+        setProgress((prev) => ({ ...prev, [qId]: prev[qId] || solvedAt }));
+        setClubLocked((prev) => ({ ...prev, [qId]: true }));
+        setClubActivity((prev) => ({ ...prev, [qId]: solvedAt }));
+      }
+      if (result.recoveryPotions !== undefined) {
+        setBacklogData((prev) => ({
+          ...prev,
+          recoveryPotions: result.recoveryPotions,
+          backlog: prev.backlog.filter((b) => b.id !== assignmentId),
+          backlogCount: Math.max(0, (prev.backlogCount || prev.backlog.length) - 1),
+        }));
+        setAccount((prev) => (prev ? { ...prev, recoveryPotions: result.recoveryPotions } : prev));
+      }
+      setNotice(`Recovered "${title}"! 1 normal point added to the club leaderboard.`);
+      await Promise.all([loadClub(), loadHistoryPage(1), loadMemberData()]);
+      return true;
+    } catch (error) {
+      setNotice(error.message);
+      return false;
+    } finally {
+      setRecoveryBusyId('');
     }
   }
 
@@ -1786,6 +1869,10 @@ export function App() {
           setCommitUrl={setCommitUrl}
           submissionBusy={submissionBusy}
           submitLeetCodeSolution={submitLeetCodeSolution}
+          backlogData={backlogData}
+          recoveryPotions={backlogData.recoveryPotions ?? account?.recoveryPotions ?? 0}
+          recoverBacklogQuestion={recoverBacklogQuestion}
+          recoveryBusyId={recoveryBusyId}
           navigate={navigate}
           editingTodayAssignment={editingTodayAssignment}
           deleteTodayAssignment={deleteTodayAssignment}
@@ -1869,6 +1956,13 @@ export function App() {
       <BlazePointsModal
         open={blazePointsModalOpen}
         onClose={() => setBlazePointsModalOpen(false)}
+      />
+
+      <PotionRewardModal
+        open={potionRewardModal.open}
+        earnedAmount={potionRewardModal.earnedAmount}
+        totalPotions={potionRewardModal.totalPotions}
+        onClose={() => setPotionRewardModal((prev) => ({ ...prev, open: false }))}
       />
 
       <ExportCsvModal

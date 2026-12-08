@@ -67,6 +67,19 @@ export function isOnAssignmentDay(value, dateKey) {
   return Number.isFinite(date.getTime()) && dayKey(date) === dateKey;
 }
 
+export function roundHalf(value) {
+  const num = Number(value || 0);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return Math.round(num * 2) / 2;
+}
+
+export function isWithinLast24Hours(value, nowMs = Date.now()) {
+  const date = new Date(value);
+  const ms = date.getTime();
+  if (!Number.isFinite(ms)) return false;
+  return ms >= nowMs - DAY_MS && ms <= nowMs + 5 * 60 * 1000;
+}
+
 export function slugifyTitle(title) {
   return String(title || '')
     .toLowerCase()
@@ -192,6 +205,7 @@ function account(user) {
     cardBgUrl: user.cardBgUrl || '',
     leetcodeApproval: user.role === 'admin' ? 'approved' : (user.leetcodeApproval || 'none'),
     defaultSubmissionMethod: leetcodeApproved && user.defaultSubmissionMethod === 'leetcode' ? 'leetcode' : 'github',
+    recoveryPotions: roundHalf(user.recoveryPotions || 0),
   };
 }
 
@@ -729,6 +743,7 @@ export async function computeAuraByUser(db, userIds = null, acceptedSubmissions 
   let currentBase = 150;
 
   for (const sub of submissions) {
+    if (sub.isRecovery) continue;
     const aId = String(sub.assignmentId);
     if (aId !== currentAssignmentId) {
       currentAssignmentId = aId;
@@ -794,7 +809,7 @@ async function getClubToday(db) {
   });
   const assignedQuestion = assignment ? questionById.get(Number(assignment.questionId)) : null;
   const baseAura = getAuraBase(assignedQuestion?.difficulty);
-  const dailyLeaderboard = activeSubmissions.filter((item) => item.status === 'accepted').map((item, index) => {
+  const dailyLeaderboard = activeSubmissions.filter((item) => item.status === 'accepted' && !item.isRecovery).map((item, index) => {
     const profile = profileById.get(String(item.userId));
     const itemAura = Math.max(0, baseAura - index * 5);
     if (item.aura !== itemAura) {
@@ -851,42 +866,54 @@ async function getClubToday(db) {
   };
 }
 
-async function makeSubmission(db, req, user, body) {
+async function getUserBacklogAssignments(db, userId, beforeDateKey = dayKey()) {
+  const [pastCandidates, acceptedSubs] = await Promise.all([
+    db.collection('assignments').find({ dateKey: { $lte: beforeDateKey } }).sort({ dateKey: -1 }).toArray(),
+    db.collection('submissions').find({ userId, status: 'accepted' }, { projection: { assignmentId: 1 } }).toArray(),
+  ]);
+  const acceptedSet = new Set(acceptedSubs.map((item) => String(item.assignmentId)));
+  return pastCandidates.filter((item) => item.dateKey < beforeDateKey && !acceptedSet.has(String(item._id)));
+}
+
+async function getClubBacklog(db, user) {
+  const [freshUser, backlog] = await Promise.all([
+    db.collection('users').findOne({ _id: user._id }, { projection: { recoveryPotions: 1 } }),
+    getUserBacklogAssignments(db, user._id, dayKey()),
+  ]);
+  return {
+    dateKey: dayKey(),
+    recoveryPotions: roundHalf(freshUser?.recoveryPotions ?? user.recoveryPotions ?? 0),
+    backlogCount: backlog.length,
+    backlog: backlog.map((item) => {
+      const q = questionById.get(Number(item.questionId));
+      return {
+        id: String(item._id),
+        dateKey: item.dateKey,
+        questionId: item.questionId,
+        title: q?.title || `LeetCode #${item.questionId}`,
+        difficulty: q?.difficulty || 'Medium',
+        topic: q?.topic || '',
+      };
+    }),
+  };
+}
+
+async function verifyAssignmentSubmission(db, req, user, assignment, body, { isRecovery = false, submissionAura = 0 } = {}) {
   const isLeetCode = body.type === 'leetcode' || body.method === 'leetcode' || body.submissionMethod === 'leetcode';
 
   if (isLeetCode) {
     if (user.role !== 'admin' && user.leetcodeApproval !== 'approved') {
       throw new HttpError(403, 'Submitting directly via LeetCode requires administrator approval. Request approval in your Account settings.');
     }
-  }
-
-  if (!isLeetCode && !user.githubVerifiedAt) {
+    if (!String(user.leetcodeUsername || '').trim()) {
+      throw new HttpError(400, 'Add your LeetCode username in your Account settings before submitting directly via LeetCode.');
+    }
+  } else if (!user.githubVerifiedAt) {
     throw new HttpError(403, 'Link your verified GitHub account before submitting a club solution.');
   }
-  if (isLeetCode && !String(user.leetcodeUsername || '').trim()) {
-    throw new HttpError(400, 'Add your LeetCode username in your Account settings before submitting directly via LeetCode.');
-  }
-
-  const assignment = await getTodayAssignment(db);
-  console.log(`[Submission Attempt] Member: "${user.name}" (@${user.githubUsername || 'no-gh'}), Method: ${isLeetCode ? 'leetcode' : 'github'}, Assignment: ${assignment ? `${assignment.dateKey} (LC #${assignment.questionId})` : 'none'}`);
-  if (!assignment || (body.assignmentId && String(assignment._id) !== String(body.assignmentId))) {
-    throw new HttpError(409, 'Submissions are only open for today’s published Question of the Day.');
-  }
-  const existing = await db.collection('submissions').findOne({
-    $or: [{ assignmentId: assignment._id }, { assignmentId: String(assignment._id) }],
-    userId: user._id,
-  });
-  const assignedQuestionForAura = questionById.get(Number(assignment.questionId));
-  const baseAura = getAuraBase(assignedQuestionForAura?.difficulty);
-  const existingAcceptedCount = await db.collection('submissions').countDocuments({
-    $or: [{ assignmentId: assignment._id }, { assignmentId: String(assignment._id) }],
-    status: 'accepted',
-    ...(existing ? { _id: { $ne: existing._id } } : {}),
-  });
-  const submissionAura = Math.max(0, baseAura - existingAcceptedCount * 5);
-  if (existing && existing.status !== 'invalidated') throw new HttpError(409, 'You already submitted for today’s assignment.');
 
   let submission;
+  let lastRepository = null;
   if (isLeetCode) {
     const leetcodeUser = String(user.leetcodeUsername || '').trim();
     await allowRequest(db, req, `submission-leetcode-${user._id}`, 15, 60 * 60 * 1000);
@@ -901,7 +928,7 @@ async function makeSubmission(db, req, user, body) {
       }
     }`;
 
-    console.log(`[LeetCode Query] Checking recent submissions for @${leetcodeUser}, question LC #${assignment.questionId}`);
+    console.log(`[LeetCode Query] Checking recent submissions for @${leetcodeUser}, question LC #${assignment.questionId}${isRecovery ? ' (backlog recovery)' : ''}`);
     let response;
     try {
       response = await fetch('https://leetcode.com/graphql/', {
@@ -945,35 +972,48 @@ async function makeSubmission(db, req, user, body) {
       );
     };
 
-    const acceptedToday = submissionList.filter((item) => {
+    const nowMs = Date.now();
+    const isInAllowedWindow = (date) => (
+      isRecovery ? isWithinLast24Hours(date, nowMs) : isOnAssignmentDay(date, assignment.dateKey)
+    );
+
+    const acceptedMatches = submissionList.filter((item) => {
       if (!isMatch(item)) return false;
       if (item.statusDisplay !== 'Accepted') return false;
       const ts = Number(item.timestamp);
       const date = new Date(ts > 1e11 ? ts : ts * 1000);
-      return isOnAssignmentDay(date, assignment.dateKey);
+      return isInAllowedWindow(date);
     });
 
-    console.log(`[LeetCode Submissions Result] Total fetched: ${submissionList.length}, target slug: "${targetSlug}", accepted today: ${acceptedToday.length}`);
+    console.log(`[LeetCode Submissions Result] Total fetched: ${submissionList.length}, target slug: "${targetSlug}", accepted in window: ${acceptedMatches.length}`);
 
-    if (!acceptedToday.length) {
-      const anyToday = submissionList.find((item) => {
+    if (!acceptedMatches.length) {
+      const anyInWindow = submissionList.find((item) => {
         if (!isMatch(item)) return false;
         const ts = Number(item.timestamp);
         const date = new Date(ts > 1e11 ? ts : ts * 1000);
-        return isOnAssignmentDay(date, assignment.dateKey);
+        return isInAllowedWindow(date);
       });
-      if (anyToday && anyToday.statusDisplay !== 'Accepted') {
-        throw new HttpError(400, `Your recent submission for "${assignedQuestion?.title || 'today’s question'}" on LeetCode has status "${anyToday.statusDisplay}". An "Accepted" submission is required.`);
+      const label = assignedQuestion?.title || (isRecovery ? 'this missed question' : 'today’s question');
+      if (anyInWindow && anyInWindow.statusDisplay !== 'Accepted') {
+        throw new HttpError(400, `Your recent submission for "${label}" on LeetCode has status "${anyInWindow.statusDisplay}". An "Accepted" submission is required.`);
       }
       const anyAccepted = submissionList.find((item) => isMatch(item) && item.statusDisplay === 'Accepted');
       if (anyAccepted) {
-        const pastDateStr = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(Number(anyAccepted.timestamp) * 1000));
-        throw new HttpError(400, `Found an accepted submission for "${assignedQuestion?.title || 'today’s question'}" on your LeetCode account from ${pastDateStr}, but none today (${assignment.dateKey} IST). Please submit a fresh accepted solution on LeetCode today.`);
+        const pastTs = Number(anyAccepted.timestamp);
+        const pastDateStr = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(pastTs > 1e11 ? pastTs : pastTs * 1000));
+        if (isRecovery) {
+          throw new HttpError(400, `Found an accepted submission for "${label}" on your LeetCode account from ${pastDateStr}, but missed-question recovery requires a fresh Accepted submission within the last 24 hours.`);
+        }
+        throw new HttpError(400, `Found an accepted submission for "${label}" on your LeetCode account from ${pastDateStr}, but none today (${assignment.dateKey} IST). Please submit a fresh accepted solution on LeetCode today.`);
       }
-      throw new HttpError(400, `No accepted submission found for "${assignedQuestion?.title || 'today’s question'}" on LeetCode account @${leetcodeUser} today (${assignment.dateKey} IST). Solve and submit the problem on LeetCode, then click submit again.`);
+      if (isRecovery) {
+        throw new HttpError(400, `No accepted submission found for "${label}" on LeetCode account @${leetcodeUser} within the last 24 hours. Solve and submit the problem on LeetCode first, then verify again.`);
+      }
+      throw new HttpError(400, `No accepted submission found for "${label}" on LeetCode account @${leetcodeUser} today (${assignment.dateKey} IST). Solve and submit the problem on LeetCode, then click submit again.`);
     }
 
-    const bestMatch = acceptedToday[0];
+    const bestMatch = acceptedMatches[0];
     const bestDate = new Date(Number(bestMatch.timestamp) > 1e11 ? Number(bestMatch.timestamp) : Number(bestMatch.timestamp) * 1000);
     const now = new Date();
     submission = {
@@ -989,7 +1029,8 @@ async function makeSubmission(db, req, user, body) {
       submittedAt: now,
       status: 'accepted',
       points: 1,
-      aura: submissionAura,
+      aura: isRecovery ? 0 : submissionAura,
+      isRecovery,
       authorLogin: leetcodeUser,
       committerLogin: leetcodeUser,
       verifiedPusher: true,
@@ -997,7 +1038,9 @@ async function makeSubmission(db, req, user, body) {
       submissionMethod: 'leetcode',
       reviewedAt: now,
       reviewedBy: null,
-      reviewNote: `Verified via LeetCode public API (${bestMatch.lang || 'code'})`,
+      reviewNote: isRecovery
+        ? `Recovered via LeetCode public API (${bestMatch.lang || 'code'})`
+        : `Verified via LeetCode public API (${bestMatch.lang || 'code'})`,
       activeSlot: true,
       leetcodeDetails: {
         title: bestMatch.title,
@@ -1007,11 +1050,10 @@ async function makeSubmission(db, req, user, body) {
       },
     };
   } else {
-    if (!user.githubVerifiedAt) throw new HttpError(403, 'Link your verified GitHub account before submitting a club solution.');
     await allowRequest(db, req, `submission-${user._id}`, 5, 60 * 60 * 1000);
 
     const rawInput = body.commitUrl || body.commitCode || body.commitSha || '';
-    console.log(`[GitHub Submission] Input: "${rawInput}" from user @${user.githubUsername}`);
+    console.log(`[GitHub Submission] Input: "${rawInput}" from user @${user.githubUsername}${isRecovery ? ' (backlog recovery)' : ''}`);
     const { owner, repository, sha, commitData } = await resolveCommitInput(db, user, rawInput);
     console.log(`[GitHub Commit Resolved] ${owner}/${repository} @ sha ${sha}`);
     const username = String(user.githubUsername || '').toLowerCase();
@@ -1024,8 +1066,17 @@ async function makeSubmission(db, req, user, body) {
     }
     const commitDate = commit.commit?.committer?.date || commit.commit?.author?.date;
     const authorDate = commit.commit?.author?.date || commitDate;
-    if (!isOnAssignmentDay(commitDate, assignment.dateKey) && !isOnAssignmentDay(authorDate, assignment.dateKey)) {
-      throw new HttpError(400, 'The file must be created and committed during the assignment day.');
+    const nowMs = Date.now();
+    const dateValid = isRecovery
+      ? (isWithinLast24Hours(commitDate, nowMs) || isWithinLast24Hours(authorDate, nowMs))
+      : (isOnAssignmentDay(commitDate, assignment.dateKey) || isOnAssignmentDay(authorDate, assignment.dateKey));
+    if (!dateValid) {
+      throw new HttpError(
+        400,
+        isRecovery
+          ? 'The file must be created and committed within the last 24 hours to recover a missed assignment.'
+          : 'The file must be created and committed during the assignment day.'
+      );
     }
     const matchingFiles = (commit.files || []).filter((file) => file.status !== 'removed' && isAssignmentSolutionPath(file.filename, assignment.questionId));
     if (!matchingFiles.length) throw new HttpError(400, `This commit must create or change ${assignment.questionId}/solution.txt (or .cpp, .py, .java, .js, .c).`);
@@ -1048,20 +1099,68 @@ async function makeSubmission(db, req, user, body) {
     if (!matchingFile) throw new HttpError(400, `${targetFilename} must contain at least one byte at this commit.`);
     console.log(`[GitHub Commit Validated] Author: ${author} (${commitDate}), Committer: ${committer}, Solution: ${matchingFile.filename} (${solutionSizeBytes} bytes)`);
     const now = new Date();
+    lastRepository = repository;
     submission = {
       assignmentId: assignment._id, userId: user._id, questionId: assignment.questionId,
       repository: `${owner}/${repository}`, commitSha: commit.sha,
       commitUrl: commit.html_url || `https://github.com/${owner}/${repository}/commit/${commit.sha}`,
       solutionPath: matchingFile.filename, solutionSizeBytes, commitDate: new Date(commitDate), submittedAt: now,
-      status: 'accepted', points: 1, aura: submissionAura,
+      status: 'accepted', points: 1, aura: isRecovery ? 0 : submissionAura,
+      isRecovery,
       authorLogin: commit.author?.login || commit.commit?.author?.name || username,
       committerLogin: commit.committer?.login || commit.commit?.committer?.name || committer || username,
       verifiedPusher: true, verificationSource: 'github-commit-api', submissionMethod: 'github', reviewedAt: now,
-      reviewedBy: null, reviewNote: '', activeSlot: true,
+      reviewedBy: null, reviewNote: isRecovery ? 'Recovered missed assignment via GitHub' : '', activeSlot: true,
     };
-    await db.collection('users').updateOne({ _id: user._id }, { $set: { lastRepository: repository } });
   }
 
+  return { submission, lastRepository };
+}
+
+async function makeSubmission(db, req, user, body) {
+  const isLeetCode = body.type === 'leetcode' || body.method === 'leetcode' || body.submissionMethod === 'leetcode';
+
+  if (isLeetCode) {
+    if (user.role !== 'admin' && user.leetcodeApproval !== 'approved') {
+      throw new HttpError(403, 'Submitting directly via LeetCode requires administrator approval. Request approval in your Account settings.');
+    }
+  }
+
+  if (!isLeetCode && !user.githubVerifiedAt) {
+    throw new HttpError(403, 'Link your verified GitHub account before submitting a club solution.');
+  }
+  if (isLeetCode && !String(user.leetcodeUsername || '').trim()) {
+    throw new HttpError(400, 'Add your LeetCode username in your Account settings before submitting directly via LeetCode.');
+  }
+
+  const assignment = await getTodayAssignment(db);
+  console.log(`[Submission Attempt] Member: "${user.name}" (@${user.githubUsername || 'no-gh'}), Method: ${isLeetCode ? 'leetcode' : 'github'}, Assignment: ${assignment ? `${assignment.dateKey} (LC #${assignment.questionId})` : 'none'}`);
+  if (!assignment || (body.assignmentId && String(assignment._id) !== String(body.assignmentId))) {
+    throw new HttpError(409, 'Submissions are only open for today’s published Question of the Day.');
+  }
+  const existing = await db.collection('submissions').findOne({
+    $or: [{ assignmentId: assignment._id }, { assignmentId: String(assignment._id) }],
+    userId: user._id,
+  });
+  const assignedQuestionForAura = questionById.get(Number(assignment.questionId));
+  const baseAura = getAuraBase(assignedQuestionForAura?.difficulty);
+  const existingAcceptedCount = await db.collection('submissions').countDocuments({
+    $or: [{ assignmentId: assignment._id }, { assignmentId: String(assignment._id) }],
+    status: 'accepted',
+    ...(existing ? { _id: { $ne: existing._id } } : {}),
+  });
+  const submissionAura = Math.max(0, baseAura - existingAcceptedCount * 5);
+  if (existing && existing.status !== 'invalidated') throw new HttpError(409, 'You already submitted for today’s assignment.');
+
+  const { submission, lastRepository } = await verifyAssignmentSubmission(db, req, user, assignment, body, {
+    isRecovery: false,
+    submissionAura,
+  });
+  if (lastRepository) {
+    await db.collection('users').updateOne({ _id: user._id }, { $set: { lastRepository } });
+  }
+
+  let savedId;
   if (existing) {
     const previousAttempt = {
       commitUrl: existing.commitUrl, commitSha: existing.commitSha,
@@ -1071,18 +1170,139 @@ async function makeSubmission(db, req, user, body) {
       $set: submission,
       $push: { supersededAttempts: previousAttempt },
     });
+    savedId = existing._id;
     console.log(`[Submission Updated] ${user.name} (@${user.githubUsername || user.leetcodeUsername}) updated submission for LC #${submission.questionId}! Points: ${submission.points}, Blaze: ${submission.aura}`);
-    if (submission.status === 'accepted' && submission.questionId) {
-      try { await markClubProgress(db, user._id, submission.questionId, assignment._id, submission.submittedAt || new Date()); } catch { /* progress lock is retried on the next progress read */ }
-    }
-    return { ...submission, _id: existing._id, id: String(existing._id) };
+  } else {
+    const result = await db.collection('submissions').insertOne(submission);
+    savedId = result.insertedId;
+    console.log(`[Submission Created] ${user.name} (@${user.githubUsername || user.leetcodeUsername}) successfully submitted LC #${submission.questionId}! Points: ${submission.points}, Blaze: ${submission.aura}`);
   }
-  const result = await db.collection('submissions').insertOne(submission);
-  console.log(`[Submission Created] ${user.name} (@${user.githubUsername || user.leetcodeUsername}) successfully submitted LC #${submission.questionId}! Points: ${submission.points}, Blaze: ${submission.aura}`);
+
   if (submission.status === 'accepted' && submission.questionId) {
     try { await markClubProgress(db, user._id, submission.questionId, assignment._id, submission.submittedAt || new Date()); } catch { /* progress lock is retried on the next progress read */ }
   }
-  return { ...submission, _id: result.insertedId, id: String(result.insertedId) };
+
+  let recoveryEarned = 0;
+  let recoveryPotions = roundHalf(user.recoveryPotions || 0);
+  if (!existing?.potionAwarded) {
+    const pastBacklog = await getUserBacklogAssignments(db, user._id, assignment.dateKey);
+    if (pastBacklog.length > 0) {
+      await db.collection('users').updateOne({ _id: user._id }, { $inc: { recoveryPotions: 0.5 } });
+      await db.collection('submissions').updateOne({ _id: savedId }, { $set: { potionAwarded: true } });
+      recoveryEarned = 0.5;
+      const freshUser = await db.collection('users').findOne({ _id: user._id }, { projection: { recoveryPotions: 1 } });
+      recoveryPotions = roundHalf(freshUser?.recoveryPotions ?? (recoveryPotions + 0.5));
+    }
+  }
+
+  return {
+    ...submission,
+    _id: savedId,
+    id: String(savedId),
+    recoveryEarned,
+    recoveryPotions,
+  };
+}
+
+async function recoverBacklogSubmission(db, req, user, body) {
+  const assignmentIdRaw = String(body.assignmentId || '').trim();
+  if (!ObjectId.isValid(assignmentIdRaw)) {
+    throw new HttpError(400, 'Select a valid missed assignment to recover.');
+  }
+  const assignmentObjectId = new ObjectId(assignmentIdRaw);
+  const assignment = await db.collection('assignments').findOne({ _id: assignmentObjectId });
+  if (!assignment) {
+    throw new HttpError(404, 'Assigned question not found.');
+  }
+  if (assignment.dateKey >= dayKey()) {
+    throw new HttpError(409, 'Only past missed assignments can be recovered.');
+  }
+
+  const existing = await db.collection('submissions').findOne({
+    $or: [{ assignmentId: assignment._id }, { assignmentId: String(assignment._id) }],
+    userId: user._id,
+  });
+  if (existing && existing.status !== 'invalidated') {
+    throw new HttpError(409, 'You have already submitted for this assignment.');
+  }
+
+  const currentUser = await db.collection('users').findOne({ _id: user._id }, { projection: { recoveryPotions: 1 } });
+  if (roundHalf(currentUser?.recoveryPotions || 0) < 1) {
+    throw new HttpError(400, 'You need 1 full recovery balance to unlock and submit a missed assignment.');
+  }
+
+  const { submission, lastRepository } = await verifyAssignmentSubmission(db, req, user, assignment, body, {
+    isRecovery: true,
+    submissionAura: 0,
+  });
+
+  if (submission.commitSha) {
+    const existingSha = await db.collection('submissions').findOne(
+      {
+        commitSha: submission.commitSha,
+        ...(existing ? { _id: { $ne: existing._id } } : {}),
+      },
+      { projection: { _id: 1 } }
+    );
+    if (existingSha) {
+      throw new HttpError(409, 'This commit has already been submitted.');
+    }
+  }
+
+  const deducted = await db.collection('users').updateOne(
+    { _id: user._id, recoveryPotions: { $gte: 1 } },
+    { $inc: { recoveryPotions: -1 } }
+  );
+  if (!deducted.matchedCount) {
+    throw new HttpError(400, 'You need 1 full recovery balance to unlock and submit a missed assignment.');
+  }
+
+  const recoverySubmission = {
+    ...submission,
+    points: 1,
+    aura: 0,
+    isRecovery: true,
+    recoveryPotionUsed: 1,
+  };
+
+  let savedId;
+  try {
+    if (existing) {
+      const previousAttempt = {
+        commitUrl: existing.commitUrl, commitSha: existing.commitSha,
+        questionId: existing.questionId, status: existing.status, invalidatedAt: existing.invalidatedAt,
+      };
+      await db.collection('submissions').updateOne({ _id: existing._id }, {
+        $set: recoverySubmission,
+        $push: { supersededAttempts: previousAttempt },
+      });
+      savedId = existing._id;
+    } else {
+      const result = await db.collection('submissions').insertOne(recoverySubmission);
+      savedId = result.insertedId;
+    }
+  } catch (err) {
+    await db.collection('users').updateOne({ _id: user._id }, { $inc: { recoveryPotions: 1 } }).catch(() => { });
+    throw err;
+  }
+
+  if (lastRepository) {
+    await db.collection('users').updateOne({ _id: user._id }, { $set: { lastRepository } });
+  }
+  if (recoverySubmission.status === 'accepted' && recoverySubmission.questionId) {
+    try { await markClubProgress(db, user._id, recoverySubmission.questionId, assignment._id, recoverySubmission.submittedAt || new Date()); } catch { /* progress lock is retried on the next progress read */ }
+  }
+
+  const freshUser = await db.collection('users').findOne({ _id: user._id }, { projection: { recoveryPotions: 1 } });
+  const recoveryPotions = roundHalf(freshUser?.recoveryPotions || 0);
+  console.log(`[Backlog Recovered] ${user.name} recovered ${assignment.dateKey} (LC #${recoverySubmission.questionId})! Points: 1, Blaze: 0, Remaining: ${recoveryPotions}`);
+
+  return {
+    ...recoverySubmission,
+    _id: savedId,
+    id: String(savedId),
+    recoveryPotions,
+  };
 }
 
 export async function resolveCommitInput(db, user, rawInput) {
@@ -1306,7 +1526,7 @@ async function leaderboard(db, url, viewer = null) {
   // Share one accepted-submission read between leaderboard totals and Aura.
   const acceptedSubmissions = await db.collection('submissions').find(
     { status: 'accepted' },
-    { projection: { userId: 1, assignmentId: 1, points: 1, reviewedAt: 1, submittedAt: 1, _id: 1, aura: 1 } },
+    { projection: { userId: 1, assignmentId: 1, points: 1, reviewedAt: 1, submittedAt: 1, _id: 1, aura: 1, isRecovery: 1 } },
   ).sort({ assignmentId: 1, submittedAt: 1, _id: 1 }).toArray();
   const totalById = new Map();
   for (const submission of acceptedSubmissions) {
@@ -1328,13 +1548,14 @@ async function leaderboard(db, url, viewer = null) {
     totalById.set(userId, row);
   }
 
-  // 3️⃣ Build a map of which assignments each user attempted (excluding invalidated submissions)
+  // 3️⃣ Build a map of which assignments each user attempted (excluding invalidated and backlog recovery submissions)
   const attempts = await db.collection('submissions').find(
     { status: { $ne: 'invalidated' } },
-    { projection: { userId: 1, assignmentId: 1 } }
+    { projection: { userId: 1, assignmentId: 1, isRecovery: 1 } }
   ).toArray();
   const userAttemptsMap = new Map();
   for (const item of attempts) {
+    if (item.isRecovery) continue;
     const uid = String(item.userId);
     if (!userAttemptsMap.has(uid)) userAttemptsMap.set(uid, new Set());
     if (assignedIdSet.has(String(item.assignmentId))) {
@@ -1356,7 +1577,7 @@ async function leaderboard(db, url, viewer = null) {
     const row = totalById.get(userId) || { accepted: 0, points: 0, acceptedAssignments: [], lastAcceptedAt: null };
     const completed = new Set([...(row.acceptedAssignments || [])].map(String));
     const attempted = userAttemptsMap.get(userId);
-    const attemptedCount = attempted ? attempted.size : completed.size;
+    const attemptedCount = attempted ? attempted.size : 0;
     const punctuality = totalAssigned === 0 ? 100 : Math.min(100, Math.round((attemptedCount / totalAssigned) * 100));
 
     // Streak calculation – same as original implementation
@@ -3301,6 +3522,7 @@ export async function handleApiNode(req, res, options = {}) {
     }
     if (url.pathname === '/api/club/today' && method === 'GET') return json(res, 200, await getClubToday(db));
     if (url.pathname === '/api/club/assignments' && method === 'GET') return json(res, 200, await assignmentHistory(db, url));
+    if (url.pathname === '/api/club/backlog' && method === 'GET') return json(res, 200, await getClubBacklog(db, user));
     if (url.pathname === '/api/progress' && method === 'GET') {
       // progress keeps personal checkmarks. activity is accepted Club Challenge submissions only.
       return json(res, 200, await progressPayload(db, user));
@@ -3315,7 +3537,35 @@ export async function handleApiNode(req, res, options = {}) {
     if (url.pathname === '/api/submissions' && method === 'GET') return json(res, 200, await listSubmissions(db, req, user, url));
     if (url.pathname === '/api/submissions' && method === 'POST') {
       const submission = await makeSubmission(db, req, user, await readBody(req));
-      return json(res, 201, { ok: true, submission: { status: submission.status, points: submission.points, aura: submission.aura, questionId: submission.questionId, solutionPath: submission.solutionPath, commitUrl: submission.commitUrl } });
+      return json(res, 201, {
+        ok: true,
+        submission: {
+          status: submission.status,
+          points: submission.points,
+          aura: submission.aura,
+          questionId: submission.questionId,
+          solutionPath: submission.solutionPath,
+          commitUrl: submission.commitUrl,
+          recoveryEarned: submission.recoveryEarned || 0,
+        },
+        recoveryPotions: submission.recoveryPotions,
+      });
+    }
+    if (url.pathname === '/api/submissions/recover' && method === 'POST') {
+      const submission = await recoverBacklogSubmission(db, req, user, await readBody(req));
+      return json(res, 201, {
+        ok: true,
+        submission: {
+          status: submission.status,
+          points: submission.points,
+          aura: submission.aura,
+          isRecovery: true,
+          questionId: submission.questionId,
+          solutionPath: submission.solutionPath,
+          commitUrl: submission.commitUrl,
+        },
+        recoveryPotions: submission.recoveryPotions,
+      });
     }
     if (url.pathname === '/api/admin/assignments' && method === 'POST') {
       return json(res, 201, { assignment: await createAssignment(db, user, await readBody(req)) });

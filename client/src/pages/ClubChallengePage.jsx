@@ -1,9 +1,116 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Icon as IconifyIcon } from '@iconify/react';
 import { Icon } from '../components/common/Icon.jsx';
 import { Pill } from '../components/common/Pill.jsx';
 import { MemberAvatar } from '../components/common/MemberAvatar.jsx';
+import { PotionIcon, formatPotionQty } from '../components/common/PotionIcon.jsx';
 import { formatDmy, localDay, studyYearLabel } from '../utils/dateUtils.js';
+
+const BACKLOG_PAGE_SIZE = 5;
+
+function PodiumAvatarDeco({ rank }) {
+  if (rank === 1) {
+    return (
+      <svg className="podium-avatar-deco deco-rank-1" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="decoGoldClean" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#fef08a" />
+            <stop offset="50%" stopColor="#f59e0b" />
+            <stop offset="100%" stopColor="#d97706" stopOpacity="0.35" />
+          </linearGradient>
+        </defs>
+        <g className="deco-spin-cw">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="url(#decoGoldClean)" strokeWidth="2.4" />
+          <path d="M60 4 l2 4.5 l4.5 2 l-4.5 2 l-2 4.5 l-2 -4.5 l-4.5 -2 l4.5 -2 z" fill="#fef08a" />
+          <path d="M60 104 l1.6 3.6 l3.6 1.6 l-3.6 1.6 l-1.6 3.6 l-1.6 -3.6 l-3.6 -1.6 l3.6 -1.6 z" fill="#f59e0b" />
+        </g>
+        <g className="deco-spin-ccw">
+          <circle cx="60" cy="60" r="55" fill="none" stroke="url(#decoGoldClean)" strokeWidth="1.4" opacity="0.55" />
+          <circle cx="115" cy="60" r="3" fill="#fde047" />
+        </g>
+      </svg>
+    );
+  }
+  if (rank === 2) {
+    return (
+      <svg className="podium-avatar-deco deco-rank-2" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="decoSilverClean" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#e2e8f0" stopOpacity="0.85" />
+            <stop offset="50%" stopColor="#38bdf8" stopOpacity="0.95" />
+            <stop offset="100%" stopColor="#94a3b8" stopOpacity="0.25" />
+          </linearGradient>
+        </defs>
+        <g className="deco-spin-cw">
+          <circle cx="60" cy="60" r="49" fill="none" stroke="url(#decoSilverClean)" strokeWidth="2.2" />
+          <circle cx="60" cy="11" r="4.2" fill="#e0f2fe" />
+          <circle cx="60" cy="11" r="2.2" fill="#38bdf8" />
+        </g>
+      </svg>
+    );
+  }
+  return (
+    <svg className="podium-avatar-deco deco-rank-3" viewBox="0 0 120 120" aria-hidden="true">
+      <defs>
+        <linearGradient id="decoBronzeClean" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#fed7aa" stopOpacity="0.9" />
+          <stop offset="50%" stopColor="#f97316" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#9a3412" stopOpacity="0.25" />
+        </linearGradient>
+      </defs>
+      <g className="deco-spin-ccw">
+        <circle cx="60" cy="60" r="49" fill="none" stroke="url(#decoBronzeClean)" strokeWidth="2.2" />
+        <circle cx="60" cy="109" r="4" fill="#fdba74" />
+        <circle cx="60" cy="109" r="2" fill="#ea580c" />
+      </g>
+    </svg>
+  );
+}
+
+/** Shared Top-3 podium rendered above both the Daily and Overall leaderboards. */
+function LeaderboardPodium({ entries, ariaLabel, titleFormatter }) {
+  if (!entries?.length) return null;
+  const slots = [
+    entries[1] ? { person: entries[1], rank: 2 } : null,
+    entries[0] ? { person: entries[0], rank: 1 } : null,
+    entries[2] ? { person: entries[2], rank: 3 } : null,
+  ];
+  return (
+    <div className="leaderboard-podium" aria-label={ariaLabel}>
+      {slots.map((slot, idx) => {
+        if (!slot) {
+          return <div className="podium-slot podium-slot-empty" key={`podium-empty-${idx}`} aria-hidden="true" />;
+        }
+        const { person, rank } = slot;
+        const shortName = String(person.name || '').trim().split(' ')[0] || 'Member';
+        return (
+          <div
+            className={`podium-slot podium-rank-${rank}`}
+            key={`podium-${person.userId || person.name}-${rank}`}
+            title={titleFormatter(person)}
+          >
+            {rank === 1 && (
+              <span className="podium-crown" aria-hidden="true">
+                <IconifyIcon icon="mdi:crown" width={22} height={22} />
+              </span>
+            )}
+            <div className="podium-avatar-wrap">
+              <PodiumAvatarDeco rank={rank} />
+              <div className={`podium-avatar-ring rank-${rank}`}>
+                <MemberAvatar person={person} label="" />
+              </div>
+              <span className={`podium-rank-dot rank-${rank}`}>{rank}</span>
+            </div>
+            <strong className="podium-name">{shortName}</strong>
+            <div className={`podium-pedestal rank-${rank}`}>
+              <span>{rank}</span>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export function ClubChallengePage({
   account,
@@ -22,6 +129,10 @@ export function ClubChallengePage({
   setCommitUrl,
   submissionBusy,
   submitLeetCodeSolution,
+  backlogData = { backlog: [], backlogCount: 0, recoveryPotions: 0 },
+  recoveryPotions = 0,
+  recoverBacklogQuestion,
+  recoveryBusyId = '',
   navigate,
   editingTodayAssignment,
   deleteTodayAssignment,
@@ -66,21 +177,61 @@ export function ClubChallengePage({
   setAuthMode,
   setAuthOpen,
 }) {
+  const [activeRecoveryId, setActiveRecoveryId] = useState('');
+  const [recoveryCommitUrl, setRecoveryCommitUrl] = useState('');
+  const [recoveryMethod, setRecoveryMethod] = useState('');
+  const [backlogPage, setBacklogPage] = useState(1);
+  const [backlogOpen, setBacklogOpen] = useState(false);
+
+  const backlogList = backlogData?.backlog || [];
+  const totalBacklogPages = Math.max(1, Math.ceil(backlogList.length / BACKLOG_PAGE_SIZE));
+  const safeBacklogPage = Math.min(backlogPage, totalBacklogPages);
+  const visibleBacklog = backlogList.slice(
+    (safeBacklogPage - 1) * BACKLOG_PAGE_SIZE,
+    safeBacklogPage * BACKLOG_PAGE_SIZE
+  );
+  const canRedeemPotion = Number(recoveryPotions || 0) >= 1;
+  const defaultRecoveryMethod =
+    isLeetcodeApproved && account?.defaultSubmissionMethod === 'leetcode' ? 'leetcode' : 'github';
+  const activeMethod = recoveryMethod || defaultRecoveryMethod;
+
+  const toggleRecoveryDrawer = (itemId) => {
+    if (activeRecoveryId === itemId) {
+      setActiveRecoveryId('');
+      setRecoveryCommitUrl('');
+      return;
+    }
+    setActiveRecoveryId(itemId);
+    setRecoveryCommitUrl('');
+    setRecoveryMethod(defaultRecoveryMethod);
+  };
+
   return (
     <main className="content-shell page-content">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">
-            <span className="eyebrow-line" />
-            SHARED CLUB CHALLENGE
-          </div>
           <h1>
             Show up. Ship a solution<span>.</span>
           </h1>
         </div>
-        <div className="club-date-badge">
-          <IconifyIcon icon="griddy-icons:calendar-date" width={18} height={18} />
-          <strong>{formatDmy(club?.dateKey || localDay())}</strong>
+        <div className="club-heading-meta">
+          {account && (
+            <div
+              className="club-potion-badge"
+              tabIndex={0}
+              aria-label={`${formatPotionQty(recoveryPotions)} ${Number(recoveryPotions) === 1 ? 'Potion' : 'Potions'}`}
+            >
+              <PotionIcon size={20} />
+              <strong>{formatPotionQty(recoveryPotions)}</strong>
+              <span className="potion-hover-tooltip" role="tooltip">
+                {formatPotionQty(recoveryPotions)} {Number(recoveryPotions) === 1 ? 'Potion' : 'Potions'}
+              </span>
+            </div>
+          )}
+          <div className="club-date-badge">
+            <IconifyIcon icon="griddy-icons:calendar-date" width={18} height={18} />
+            <strong>{formatDmy(club?.dateKey || localDay())}</strong>
+          </div>
         </div>
       </div>
       {account ? (
@@ -96,10 +247,6 @@ export function ClubChallengePage({
               <div className="qotd-panel-content">
                 <div className="panel-header">
                   <div>
-                    <div className="eyebrow">
-                      <span className="eyebrow-line" />
-                      TODAY'S ASSIGNMENT
-                    </div>
                     <h2>{assignedQuestion ? assignedQuestion.title : 'No assignment today'}</h2>
                   </div>
                   <div className="panel-heading-actions">
@@ -317,14 +464,269 @@ export function ClubChallengePage({
               </div>
             </section>
 
+            <section className={`panel backlog-panel ${backlogOpen ? 'is-open' : 'is-collapsed'}`} aria-label="Missed backlog questions">
+              <button
+                type="button"
+                className="backlog-panel-toggle"
+                aria-expanded={backlogOpen}
+                onClick={() => setBacklogOpen((prev) => !prev)}
+              >
+                <div className="backlog-toggle-left">
+                  <h2>Missed Challenges</h2>
+                </div>
+                <div className="panel-heading-actions backlog-heading-actions">
+                  <span
+                    className="backlog-balance-pill"
+                    title="Available recovery balance"
+                  >
+                    <PotionIcon size={16} />
+                    <strong>{formatPotionQty(recoveryPotions)}</strong>
+                  </span>
+                  <Pill tone={backlogList.length ? 'amber' : 'green'}>
+                    {backlogList.length ? `${backlogList.length} missed` : 'Caught up'}
+                  </Pill>
+                  <span className={`backlog-chevron ${backlogOpen ? 'is-open' : ''}`} aria-hidden="true">
+                    <Icon name="chevron" size={14} />
+                  </span>
+                </div>
+              </button>
+
+              {backlogOpen && (
+                <div className="backlog-panel-body">
+                  <p className="backlog-rule-note">
+                    <span className="backlog-rule-chunk">
+                      Solve today’s challenge while you have missed questions to earn <strong>+0.5</strong>
+                      <PotionIcon size={14} />
+                    </span>
+                    <span className="backlog-rule-sep" aria-hidden="true">·</span>
+                    <span className="backlog-rule-chunk">
+                      Use <strong>1</strong>
+                      <PotionIcon size={14} />
+                      to submit a missed question (done within 24h) for <strong>+1 normal point</strong> only.
+                    </span>
+                  </p>
+
+                  {backlogList.length ? (
+                    <>
+                      <div className="backlog-list">
+                        {visibleBacklog.map((item) => {
+                          const q = byId.get(Number(item.questionId));
+                          const title = q?.title || item.title || `LeetCode #${item.questionId}`;
+                          const difficulty = q?.difficulty || item.difficulty || 'Medium';
+                          const topic = q?.topic || item.topic || '';
+                          const isExpanded = activeRecoveryId === item.id;
+                          const isBusy = recoveryBusyId === item.id;
+                          const leetcodeSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+                          return (
+                            <article className={`backlog-item ${isExpanded ? 'is-expanded' : ''}`} key={item.id}>
+                              <div className="backlog-item-main">
+                                <span className="backlog-date">
+                                  {item.dateKey ? item.dateKey.split('-').slice(1).reverse().join('-') : ''}
+                                </span>
+                                <div className="backlog-copy">
+                                  <div className="backlog-title-row">
+                                    <a
+                                      className="backlog-question-title"
+                                      href={`https://leetcode.com/problems/${leetcodeSlug}/`}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                    >
+                                      {title}
+                                      <Icon name="external" size={12} />
+                                    </a>
+                                  </div>
+                                  <div className="backlog-meta-row">
+                                    <span>LC #{item.questionId}</span>
+                                    {topic && <span>· {topic}</span>}
+                                    <span>·</span>
+                                    <span className={`difficulty ${difficulty.toLowerCase()}`}>
+                                      <i />
+                                      {difficulty}
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className="backlog-actions">
+                                  {isExpanded ? (
+                                    <button
+                                      type="button"
+                                      className="button button-quiet backlog-action-btn"
+                                      disabled={isBusy}
+                                      onClick={() => toggleRecoveryDrawer(item.id)}
+                                    >
+                                      Cancel
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      className={`button backlog-action-btn ${canRedeemPotion ? 'button-green' : 'button-quiet'}`}
+                                      disabled={!canRedeemPotion || Boolean(recoveryBusyId)}
+                                      onClick={() => toggleRecoveryDrawer(item.id)}
+                                      title={
+                                        canRedeemPotion
+                                          ? 'Spend 1 to submit this missed challenge (within 24h)'
+                                          : 'Requires 1 recovery balance — earn +0.5 by solving Today’s Challenge'
+                                      }
+                                    >
+                                      <span>{canRedeemPotion ? 'Recover' : 'Need'}</span>
+                                      <PotionIcon size={14} />
+                                      <span>1</span>
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+
+                              {isExpanded && (
+                                <div className="backlog-recover-drawer">
+                                  {isLeetcodeApproved && account.githubVerified && (
+                                    <div className="backlog-method-switch" role="group" aria-label="Submission method">
+                                      <button
+                                        type="button"
+                                        className={`backlog-method-btn ${activeMethod === 'github' ? 'active' : ''}`}
+                                        onClick={() => setRecoveryMethod('github')}
+                                      >
+                                        <Icon name="github" size={14} /> GitHub (24h commit)
+                                      </button>
+                                      <button
+                                        type="button"
+                                        className={`backlog-method-btn ${activeMethod === 'leetcode' ? 'active' : ''}`}
+                                        onClick={() => setRecoveryMethod('leetcode')}
+                                      >
+                                        <Icon name="leetcode" size={14} /> LeetCode (24h accepted)
+                                      </button>
+                                    </div>
+                                  )}
+
+                                  {activeMethod === 'leetcode' ? (
+                                    !account.leetcodeUsername ? (
+                                      <div className="inline-callout">
+                                        <Icon name="info" size={15} />
+                                        <span>Add your LeetCode username in Account settings to submit directly.</span>
+                                        <button type="button" onClick={() => navigate('progress')}>
+                                          Go to Account
+                                        </button>
+                                      </div>
+                                    ) : (
+                                      <div className="backlog-leetcode-submit">
+                                        <p>
+                                          Solve <strong>{title}</strong> on LeetCode under <strong>@{account.leetcodeUsername}</strong>{' '}
+                                          within the <strong>last 24 hours</strong>, then verify to redeem with{' '}
+                                          <PotionIcon size={14} /> <strong>1</strong>.
+                                        </p>
+                                        <button
+                                          type="button"
+                                          className="leetcode-submit-button"
+                                          disabled={isBusy}
+                                          onClick={async () => {
+                                            const ok = await recoverBacklogQuestion?.({
+                                              assignmentId: item.id,
+                                              method: 'leetcode',
+                                            });
+                                            if (ok) setActiveRecoveryId('');
+                                          }}
+                                        >
+                                          {isBusy ? (
+                                            'Verifying on LeetCode…'
+                                          ) : (
+                                            <>
+                                              Verify & Recover <Icon name="arrow" size={13} />
+                                            </>
+                                          )}
+                                        </button>
+                                      </div>
+                                    )
+                                  ) : !account.githubVerified ? (
+                                    <div className="inline-callout">
+                                      <Icon name="github" size={15} />
+                                      <span>Link your GitHub account before submitting a solution commit.</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          window.location.href = '/api/auth/github/start';
+                                        }}
+                                      >
+                                        Link GitHub
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <form
+                                      className="backlog-github-form"
+                                      onSubmit={async (event) => {
+                                        event.preventDefault();
+                                        const ok = await recoverBacklogQuestion?.({
+                                          assignmentId: item.id,
+                                          method: 'github',
+                                          commitUrl: recoveryCommitUrl,
+                                        });
+                                        if (ok) {
+                                          setRecoveryCommitUrl('');
+                                          setActiveRecoveryId('');
+                                        }
+                                      }}
+                                    >
+                                      <p className="backlog-form-hint">
+                                        Commit <code>{item.questionId}/solution.txt</code> (or <code>.cpp</code>, <code>.py</code>,{' '}
+                                        <code>.java</code>, <code>.js</code>, <code>.c</code>) within the <strong>last 24 hours</strong> under{' '}
+                                        <code>@{account.githubUsername}</code>.
+                                      </p>
+                                      <div className="submission-input-row">
+                                        <input
+                                          type="text"
+                                          required
+                                          value={recoveryCommitUrl}
+                                          onChange={(event) => setRecoveryCommitUrl(event.target.value)}
+                                          placeholder={`e.g. 76c3f95 or https://github.com/${account.githubUsername}/REPO/commit/FULL_SHA`}
+                                        />
+                                        <button className="button button-dark" disabled={isBusy}>
+                                          {isBusy ? 'Verifying…' : 'Verify & Recover'} <Icon name="arrow" size={13} />
+                                        </button>
+                                      </div>
+                                    </form>
+                                  )}
+                                </div>
+                              )}
+                            </article>
+                          );
+                        })}
+                      </div>
+
+                      {totalBacklogPages > 1 && (
+                        <div className="pagination-controls" aria-label="Backlog challenge pages">
+                          <button
+                            type="button"
+                            className="button button-quiet"
+                            disabled={safeBacklogPage <= 1}
+                            onClick={() => setBacklogPage((p) => Math.max(1, p - 1))}
+                          >
+                            Previous
+                          </button>
+                          <span>
+                            Page {safeBacklogPage} of {totalBacklogPages}
+                          </span>
+                          <button
+                            type="button"
+                            className="button button-quiet"
+                            disabled={safeBacklogPage >= totalBacklogPages}
+                            onClick={() => setBacklogPage((p) => Math.min(totalBacklogPages, p + 1))}
+                          >
+                            Next
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="soft-empty">
+                      All past Club Challenges are completed — no missed questions in your backlog!
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+
             {isLeader && (
               <section className="panel leader-panel">
                 <div className="panel-heading">
                   <div>
-                    <div className="eyebrow">
-                      <span className="eyebrow-line" />
-                      LEAD TOOLS
-                    </div>
                     <h2>{editingTodayAssignment ? 'Change today’s question' : 'Publish a Question of the Day'}</h2>
                   </div>
                   <div className="panel-heading-actions">
@@ -401,10 +803,6 @@ export function ClubChallengePage({
               <section className="panel moderation-tools-panel">
                 <div className="panel-heading">
                   <div>
-                    <div className="eyebrow">
-                      <span className="eyebrow-line" />
-                      EXPLAINER
-                    </div>
                     <h2>Today's Explainer</h2>
                   </div>
                   <div className="panel-heading-actions">
@@ -561,10 +959,6 @@ export function ClubChallengePage({
             <section className="panel history-panel">
               <div className="panel-heading">
                 <div>
-                  <div className="eyebrow">
-                    <span className="eyebrow-line" />
-                    ASSIGNMENT LOG
-                  </div>
                   <h2>Published days</h2>
                 </div>
                 <span className="micro-count">{historyPagination.total}</span>
@@ -636,10 +1030,6 @@ export function ClubChallengePage({
             <section className="panel leaderboard-panel">
               <div className="panel-heading">
                 <div>
-                  <div className="eyebrow">
-                    <span className="eyebrow-line" />
-                    CLUB STANDINGS
-                  </div>
                   <h2>
                     <Icon name="trophy" size={18} /> Leaderboard
                   </h2>
@@ -694,81 +1084,90 @@ export function ClubChallengePage({
                 <>
                   <p className="leaderboard-note"></p>
                   {club?.dailyLeaderboard?.length ? (
-                    <div className="leaderboard-list">
-                      {club.dailyLeaderboard.map((person, index) => {
-                        const rank = index + 1;
-                        const isTopThree = rank <= 3;
-                        const submittedTimeStr = person.submittedAt
-                          ? new Date(person.submittedAt).toLocaleTimeString('en-GB', {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                              timeZone: 'Asia/Kolkata',
-                            }) + ' IST'
-                          : '';
-                        const isLeetCode =
-                          person.submissionType === 'leetcode' ||
-                          String(person.commitUrl || '').includes('leetcode.com');
-                        const leetcodeUser = person.leetcodeUsername || '';
-                        const targetUrl = isLeetCode
-                          ? leetcodeUser
-                            ? `https://leetcode.com/u/${encodeURIComponent(leetcodeUser)}/`
-                            : person.commitUrl || 'https://leetcode.com'
-                          : person.commitUrl ||
-                            (person.githubUsername
-                              ? `https://github.com/${encodeURIComponent(person.githubUsername)}`
-                              : '');
+                    <>
+                      <LeaderboardPodium
+                        entries={club.dailyLeaderboard}
+                        ariaLabel="Top three daily performers"
+                        titleFormatter={(person) =>
+                          `${person.name} · ${person.blaze ?? person.aura ?? 0} blaze${person.department ? ` · ${person.department}` : ''}`
+                        }
+                      />
+                      <div className="leaderboard-list">
+                        {club.dailyLeaderboard.map((person, index) => {
+                          const rank = index + 1;
+                          const isTopThree = rank <= 3;
+                          const submittedTimeStr = person.submittedAt
+                            ? new Date(person.submittedAt).toLocaleTimeString('en-GB', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                timeZone: 'Asia/Kolkata',
+                              }) + ' IST'
+                            : '';
+                          const isLeetCode =
+                            person.submissionType === 'leetcode' ||
+                            String(person.commitUrl || '').includes('leetcode.com');
+                          const leetcodeUser = person.leetcodeUsername || '';
+                          const targetUrl = isLeetCode
+                            ? leetcodeUser
+                              ? `https://leetcode.com/u/${encodeURIComponent(leetcodeUser)}/`
+                              : person.commitUrl || 'https://leetcode.com'
+                            : person.commitUrl ||
+                              (person.githubUsername
+                                ? `https://github.com/${encodeURIComponent(person.githubUsername)}`
+                                : '');
 
-                        return (
-                          <div
-                            className={`leaderboard-row daily-leaderboard-row ${isTopThree ? `top-three-row top-rank-${rank}` : ''}`}
-                            key={`${person.userId || person.name}:${rank}`}
-                          >
-                            {isTopThree ? (
-                              <div className={`rank-badge-wrap rank-badge-${rank}`} title={`Rank #${rank}`}>
-                                <span className="rank-num">{rank}</span>
-                              </div>
-                            ) : (
-                              <span className="rank">{String(rank).padStart(2, '0')}</span>
-                            )}
-                            <MemberAvatar person={person} label="" />
-                            <div className="leader-person">
-                              <strong>
-                                {(isAdmin || isLeader) && targetUrl ? (
-                                  <span
-                                    className="leader-person-clickable"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      window.open(targetUrl, '_blank', 'noopener,noreferrer');
-                                    }}
-                                    title={
-                                      isLeetCode
-                                        ? `Open ${person.name}'s LeetCode profile`
-                                        : `Open ${person.name}'s verified GitHub commit`
-                                    }
-                                  >
-                                    {person.name}
-                                  </span>
-                                ) : (
-                                  person.name
-                                )}
-                              </strong>
-                              <span>
-                                {person.department || 'Club Member'}
-                                {submittedTimeStr ? ` · ${submittedTimeStr}` : ''}
-                              </span>
-                            </div>
-                            <div className="daily-leader-actions">
-                              {(person.blaze !== undefined || person.aura !== undefined) && (
-                                <span className="daily-aura-badge" title="Daily Blaze earned">
-                                  <IconifyIcon icon="at-icons:fire" width={12} height={12} />{' '}
-                                  {person.blaze ?? person.aura}
+                          return (
+                            <div
+                              className={`leaderboard-row daily-leaderboard-row ${isTopThree ? `overall-top-row overall-top-${rank}` : ''}`}
+                              key={`${person.userId || person.name}:${rank}`}
+                            >
+                              {isTopThree ? (
+                                <span className={`overall-medal rank-${rank}`} title={`Rank #${rank}`}>
+                                  {rank}
                                 </span>
+                              ) : (
+                                <span className="rank">{String(rank).padStart(2, '0')}</span>
                               )}
+                              <MemberAvatar person={person} label="" />
+                              <div className="leader-person">
+                                <strong>
+                                  {(isAdmin || isLeader) && targetUrl ? (
+                                    <span
+                                      className="leader-person-clickable"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+                                      }}
+                                      title={
+                                        isLeetCode
+                                          ? `Open ${person.name}'s LeetCode profile`
+                                          : `Open ${person.name}'s verified GitHub commit`
+                                      }
+                                    >
+                                      {person.name}
+                                    </span>
+                                  ) : (
+                                    person.name
+                                  )}
+                                </strong>
+                                <span>
+                                  {person.department || 'Club Member'}
+                                  {submittedTimeStr ? ` · ${submittedTimeStr}` : ''}
+                                </span>
+                              </div>
+                              <div className="daily-leader-actions">
+                                {(person.blaze !== undefined || person.aura !== undefined) && (
+                                  <span className="daily-aura-badge" title="Daily Blaze earned">
+                                    <IconifyIcon icon="at-icons:fire" width={12} height={12} />{' '}
+                                    {person.blaze ?? person.aura}
+                                  </span>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                          );
+                        })}
+                      </div>
+                    </>
                   ) : (
                     <div className="soft-empty">
                       {!club?.assignment
@@ -804,18 +1203,32 @@ export function ClubChallengePage({
                     </p>
                     {leaderboard.length ? (
                       <>
+                        {leaderboardPagination.page === 1 && (
+                          <LeaderboardPodium
+                            entries={leaderboard}
+                            ariaLabel="Top three overall performers"
+                            titleFormatter={(person) =>
+                              `${person.name} · ${person.points ?? 0} pts · ${person.blaze ?? person.aura ?? 0} blaze`
+                            }
+                          />
+                        )}
                         <div className="leaderboard-list">
                           {leaderboard.map((person, index) => {
                             const rank =
                               (leaderboardPagination.page - 1) * leaderboardPagination.pageSize + index + 1;
+                            const isTopMedal = leaderboardPagination.page === 1 && rank <= 3;
                             return (
                               <div
-                                className="leaderboard-row"
+                                className={`leaderboard-row ${isTopMedal ? `overall-top-row overall-top-${rank}` : ''}`}
                                 key={`${person.githubUsername || person.name}:${rank}`}
                               >
-                                <span className={`rank ${rank <= 3 ? `rank-${rank}` : ''}`}>
-                                  {String(rank).padStart(2, '0')}
-                                </span>
+                                {isTopMedal ? (
+                                  <span className={`overall-medal rank-${rank}`} title={`Rank #${rank}`}>
+                                    {rank}
+                                  </span>
+                                ) : (
+                                  <span className="rank">{String(rank).padStart(2, '0')}</span>
+                                )}
                                 <MemberAvatar person={person} label="" />
                                 <div className="leader-person">
                                   <strong>

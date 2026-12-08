@@ -13,10 +13,6 @@ export function ResetPasswordPage({
   return (
     <main className="content-shell page-content reset-page">
       <section className="panel reset-password-panel">
-        <div className="eyebrow">
-          <span className="eyebrow-line" />
-          ACCOUNT RECOVERY
-        </div>
         <h1>
           Choose a new password<span>.</span>
         </h1>

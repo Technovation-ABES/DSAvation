@@ -35,10 +35,6 @@ export function HeatmapDayModal({
       >
         <div className="member-admin-overlay-header heatmap-day-modal-header">
           <div className="heatmap-day-header-info">
-            <div className="eyebrow">
-              <span className="eyebrow-line" />
-              SUBMISSION DETAIL{heatmapSecondYearOnly ? ' (2ND YEAR)' : ''}
-            </div>
             <div className="heatmap-day-nav-bar">
               <button
                 type="button"

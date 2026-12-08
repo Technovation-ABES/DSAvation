@@ -57,10 +57,6 @@ export function AccountPage({
     <main className="content-shell page-content">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">
-            <span className="eyebrow-line" />
-            PERSONAL ACCOUNT
-          </div>
           <h1>
             Account<span>.</span>
           </h1>
@@ -95,10 +91,6 @@ export function AccountPage({
           <section className="panel account-settings">
             <div className="panel-heading">
               <div>
-                <div className="eyebrow">
-                  <span className="eyebrow-line" />
-                  MEMBER DETAILS
-                </div>
                 <h2>Your profile</h2>
               </div>
             </div>

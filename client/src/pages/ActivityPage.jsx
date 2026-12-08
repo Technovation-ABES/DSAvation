@@ -17,10 +17,6 @@ export function ActivityPage({
     <main className="content-shell page-content">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">
-            <span className="eyebrow-line" />
-            CLUB CHALLENGE RECORD
-          </div>
           <h1>
             Question activity<span>.</span>
           </h1>
@@ -50,10 +46,6 @@ export function ActivityPage({
           <ProgressHeatmap progress={clubActivity} />
           <div className="section-heading compact">
             <div>
-              <div className="eyebrow">
-                <span className="eyebrow-line" />
-                YOUR COMPLETIONS
-              </div>
               <h2>{clubTrackedCount ? 'Recently tracked' : 'A clean slate'}</h2>
             </div>
             <button

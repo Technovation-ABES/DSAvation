@@ -32,10 +32,6 @@ export function RepickModal({
         <button className="modal-close" onClick={() => setRepickModalOpen(false)} aria-label="Close">
           ×
         </button>
-        <div className="eyebrow">
-          <span className="eyebrow-line" />
-          EXPLAINER SELECTION
-        </div>
         <h2 id="repick-modal-title">Re-pick Solution Explainer</h2>
         <p className="auth-lede">
           Choose whether to pick randomly from eligible submitters or select a specific 2nd-year member.

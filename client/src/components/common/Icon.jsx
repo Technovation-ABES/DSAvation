@@ -25,11 +25,19 @@ const paths = {
   moon: 'M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5z',
   sun: 'M12 3v2m0 14v2M3 12h2m14 0h2m-15.36-6.36 1.42 1.42m9.88 9.88 1.42 1.42m0-12.72-1.42 1.42m-9.88 9.88-1.42 1.42M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
   logout: 'M10 17l5-5-5-5m5 5H3m9-9h5a2 2 0 0 1 2 2v2m0 10v2a2 2 0 0 1-2 2h-5',
+  chevron: 'm6 9 6 6 6-6',
 };
 
 export const Icon = React.memo(function Icon({ name, size = 17 }) {
   if (name === 'leetcode') {
     return <IconifyIcon icon="simple-icons:leetcode" width={size} height={size} aria-hidden="true" />;
+  }
+  if (name === 'github') {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d={paths.github} />
+      </svg>
+    );
   }
   return (
     <svg

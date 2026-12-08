@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { PotionIcon } from '../components/common/PotionIcon.jsx';
 import './PointsPage.css';
 
 const difficultyRules = [
@@ -15,7 +16,6 @@ function PointsPage() {
       {/* HERO */}
       <section className="points-hero">
         <div className="points-hero-icon">🔥</div>
-        <p className="points-eyebrow">DSAVATION REWARDS</p>
 
         <h1>
           Points <span>&</span> Blaze
@@ -218,6 +218,57 @@ function PointsPage() {
               Share your explanation through text or chat.
             </p>
           </article>
+        </div>
+      </section>
+
+      {/* RECOVERY POTIONS */}
+      <section className="points-section">
+        <div className="points-section-heading">
+          <span>05</span>
+          <div>
+            <h2>Recovery Potions</h2>
+            <p>
+              Catch up on missed daily challenges without losing your leaderboard momentum.
+            </p>
+          </div>
+        </div>
+
+        <div className="optional-grid">
+          <article className="optional-card potion-info-card">
+            <div className="points-card-icon">
+              <PotionIcon size={30} />
+            </div>
+            <h3>Earn While Clearing Backlog</h3>
+            <strong className="potion-inline-stat">
+              <PotionIcon size={18} /> +0.5
+            </strong>
+            <p>
+              When you have at least one missed past challenge, solving Today&apos;s
+              Question of the Day awards <strong>+0.5</strong> toward your Recovery Potion
+              balance.
+            </p>
+          </article>
+
+          <article className="optional-card potion-info-card">
+            <div className="points-card-icon">
+              <PotionIcon size={30} />
+            </div>
+            <h3>Recover a Missed Question</h3>
+            <strong className="potion-inline-stat">
+              <PotionIcon size={18} /> 1 = +1 Point
+            </strong>
+            <p>
+              Use <strong>1</strong> to unlock and submit a missed challenge completed
+              within the <strong>last 24 hours</strong> (GitHub or LeetCode). It grants
+              <strong> +1 Normal Point</strong> without affecting Blaze or punctuality.
+            </p>
+          </article>
+        </div>
+
+        <div className="points-note">
+          <strong>Note:</strong> Recovery Potions are only awarded when you have
+          at least one missed question in <strong>Missed Challenges</strong> on the
+          Club Challenge page.
         </div>
       </section>
 

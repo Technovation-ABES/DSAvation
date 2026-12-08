@@ -1,9 +1,8 @@
-
 .points-page {
   width: min(1100px, 94%);
   margin: 0 auto;
   padding: 42px 0 70px;
-  color: var(--text, #f4f7ff);
+  color: var(--ink);
   position: relative;
 }
 
@@ -20,29 +19,23 @@
   filter: drop-shadow(0 0 16px rgba(245, 158, 11, 0.35));
 }
 
-.points-eyebrow {
-  color: #69caff;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 3px;
-}
-
 .points-hero h1 {
   font-size: clamp(38px, 6vw, 62px);
   margin: 12px 0;
+  color: var(--ink);
   letter-spacing: -2px;
   font-weight: 850;
 }
 
 .points-hero h1 span {
-  color: #65c9ff;
+  color: var(--ocean);
 }
 
 .points-hero > p:last-child {
   max-width: 560px;
   margin: 0 auto;
   line-height: 1.7;
-  color: var(--muted, #9ba9bd);
+  color: var(--muted);
   font-size: 14px;
 }
 
@@ -59,24 +52,25 @@
 }
 
 .points-section-heading > span {
-  color: #69caff;
+  color: var(--ocean-dark);
   font-weight: 800;
   font-size: 13px;
   padding: 6px 9px;
   border-radius: 8px;
-  background: rgba(56, 189, 248, 0.09);
-  border: 1px solid rgba(56, 189, 248, 0.15);
+  background: var(--ocean-light);
+  border: 1px solid var(--line);
 }
 
 .points-section-heading h2 {
   margin: 0 0 6px;
+  color: var(--ink);
   font-size: 22px;
   font-weight: 750;
 }
 
 .points-section-heading p {
   margin: 0;
-  color: var(--muted, #9ba9bd);
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -91,20 +85,19 @@
   gap: 18px;
 }
 
-/* GLASS CARDS */
+/* CARDS */
 .points-card,
 .difficulty-card,
 .explainer-card,
 .optional-card,
 .points-example {
-  background:
-    linear-gradient(145deg, rgba(20, 34, 57, 0.92), rgba(13, 21, 38, 0.94));
-  border: 1px solid rgba(105, 202, 255, 0.14);
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
   border-radius: 18px;
   padding: 24px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
-  transition: transform 0.22s ease, border-color 0.22s ease,
-    box-shadow 0.22s ease;
+  color: var(--ink);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
 .points-card:hover,
@@ -112,16 +105,18 @@
 .explainer-card:hover,
 .optional-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(105, 202, 255, 0.38);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.2),
-    0 0 20px rgba(56, 189, 248, 0.05);
+  border-color: var(--ocean);
+  box-shadow: 0 12px 30px rgba(2, 132, 199, 0.12);
 }
 
 .points-card-icon {
   font-size: 27px;
+  display: flex;
+  align-items: center;
 }
 
 .points-card h2 {
+  color: var(--ink);
   font-size: 18px;
   margin: 14px 0 8px;
   font-weight: 750;
@@ -130,7 +125,7 @@
 .points-value {
   font-size: clamp(29px, 4vw, 38px);
   font-weight: 850;
-  color: #69caff;
+  color: var(--ocean-dark);
   letter-spacing: -1px;
 }
 
@@ -138,7 +133,7 @@
 .difficulty-card p,
 .explainer-card p,
 .optional-card p {
-  color: var(--muted, #9ba9bd);
+  color: var(--body);
   line-height: 1.7;
   font-size: 13px;
   margin-bottom: 0;
@@ -147,6 +142,7 @@
 /* DIFFICULTY CARDS */
 .difficulty-card h3 {
   margin: 0;
+  color: var(--ink);
   font-size: 17px;
   font-weight: 750;
 }
@@ -155,24 +151,24 @@
   font-size: 40px;
   font-weight: 850;
   margin-top: 14px;
-  color: #69caff;
+  color: var(--ocean-dark);
   letter-spacing: -1px;
 }
 
 .difficulty-card strong {
-  color: #69caff;
+  color: var(--ocean-dark);
   display: block;
   margin-top: 14px;
 }
 
 .difficulty-card small {
   display: block;
-  color: var(--muted, #9ba9bd);
+  color: var(--muted);
   margin-top: 5px;
 }
 
 .difficulty-divider {
-  border-top: 1px solid rgba(105, 202, 255, 0.13);
+  border-top: 1px solid var(--line);
   margin-top: 18px;
 }
 
@@ -186,9 +182,9 @@
 .rank-examples span {
   padding: 13px 8px;
   border-radius: 12px;
-  background: rgba(56, 189, 248, 0.07);
-  border: 1px solid rgba(56, 189, 248, 0.1);
-  color: var(--muted, #a9b8ca);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
   font-size: 12px;
   text-align: center;
 }
@@ -196,7 +192,7 @@
 .rank-examples strong {
   display: block;
   font-size: 21px;
-  color: #69caff;
+  color: var(--ocean-dark);
   margin-top: 7px;
 }
 
@@ -207,6 +203,7 @@
 
 .explainer-card h3,
 .optional-card h3 {
+  color: var(--ink);
   font-size: 16px;
   margin: 13px 0 8px;
   font-weight: 750;
@@ -214,8 +211,19 @@
 
 .explainer-card > strong,
 .optional-card > strong {
-  color: #69caff;
+  color: var(--ocean-dark);
   font-size: 19px;
+}
+
+.potion-inline-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #059669 !important;
+}
+
+.potion-info-card p strong {
+  color: var(--ink);
 }
 
 /* EXAMPLES */
@@ -225,15 +233,16 @@
 
 .points-example h3 {
   margin-top: 0;
+  color: var(--ink);
 }
 
 .points-example p,
 .points-example small {
-  color: var(--muted, #9ba9bd);
+  color: var(--body);
   line-height: 1.7;
 }
 
-.optional-card > div {
+.optional-card > div:not(.points-card-icon) {
   font-size: 27px;
 }
 
@@ -242,15 +251,15 @@
   margin-top: 18px;
   padding: 17px 20px;
   border-radius: 13px;
-  background: rgba(56, 189, 248, 0.07);
-  border: 1px solid rgba(56, 189, 248, 0.18);
-  color: var(--text, #e8f2ff);
+  background: var(--ocean-light);
+  border: 1px solid var(--line);
+  color: var(--body);
   font-size: 13px;
   line-height: 1.7;
 }
 
 .points-note strong {
-  color: #69caff;
+  color: var(--ocean-dark);
 }
 
 /* FOOTER */
@@ -258,7 +267,7 @@
   text-align: center;
   margin-top: 65px;
   padding: 35px 20px;
-  border-top: 1px solid rgba(105, 202, 255, 0.15);
+  border-top: 1px solid var(--line);
 }
 
 .points-footer > span {
@@ -267,13 +276,50 @@
 }
 
 .points-footer h2 {
+  color: var(--ink);
   font-size: clamp(18px, 3vw, 25px);
   font-weight: 800;
 }
 
 .points-footer p {
-  color: var(--muted, #9ba9bd);
+  color: var(--muted);
   font-size: 13px;
+}
+
+/* DARK & FOREST THEME CONTRAST REFINEMENTS */
+:root[data-theme="dark"] .points-section-heading > span,
+:root[data-theme="forest"] .points-section-heading > span {
+  color: var(--ocean-bright);
+  border-color: rgba(56, 189, 248, 0.28);
+}
+
+:root[data-theme="dark"] .points-value,
+:root[data-theme="forest"] .points-value,
+:root[data-theme="dark"] .difficulty-base,
+:root[data-theme="forest"] .difficulty-base,
+:root[data-theme="dark"] .difficulty-card strong,
+:root[data-theme="forest"] .difficulty-card strong,
+:root[data-theme="dark"] .rank-examples strong,
+:root[data-theme="forest"] .rank-examples strong,
+:root[data-theme="dark"] .explainer-card > strong,
+:root[data-theme="forest"] .explainer-card > strong,
+:root[data-theme="dark"] .optional-card > strong,
+:root[data-theme="forest"] .optional-card > strong,
+:root[data-theme="dark"] .points-note strong,
+:root[data-theme="forest"] .points-note strong {
+  color: var(--ocean-bright);
+}
+
+:root[data-theme="dark"] .potion-inline-stat,
+:root[data-theme="forest"] .potion-inline-stat {
+  color: #6ee7b7 !important;
+}
+
+:root[data-theme="dark"] .points-note,
+:root[data-theme="forest"] .points-note {
+  background: rgba(56, 189, 248, 0.08);
+  border-color: rgba(56, 189, 248, 0.22);
+  color: var(--body);
 }
 
 /* RESPONSIVE */

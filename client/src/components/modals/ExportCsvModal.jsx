@@ -32,10 +32,6 @@ export function ExportCsvModal({
         <button className="modal-close" onClick={() => setExportModalOpen(false)} aria-label="Close">
           ×
         </button>
-        <div className="eyebrow">
-          <span className="eyebrow-line" />
-          MODERATION · EXPORT REPORT
-        </div>
         <h2 id="export-csv-modal-title">
           Export Submissions as .CSV<span>.</span>
         </h2>

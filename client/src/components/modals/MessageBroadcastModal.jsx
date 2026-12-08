@@ -39,10 +39,6 @@ export function MessageBroadcastModal({
           ×
         </button>
         <div className="message-modal-header">
-          <div className="eyebrow">
-            <span className="eyebrow-line" />
-            COMMUNICATION · BROADCAST
-          </div>
           <h2 id="message-broadcast-title">
             {messageModalType === 'daily'
               ? 'Daily Challenge Announcement'

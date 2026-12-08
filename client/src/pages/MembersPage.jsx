@@ -46,10 +46,6 @@ export function MembersPage({
     <main className="content-shell page-content members-page">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">
-            <span className="eyebrow-line" />
-            TECHNOVATION COMMUNITY
-          </div>
           <h1>
             Member directory<span>.</span>
           </h1>

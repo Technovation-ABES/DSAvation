@@ -58,10 +58,6 @@ export function ExplainerModal({
         <button className="modal-close" onClick={() => setExplainerModalOpen(false)} aria-label="Close">
           ×
         </button>
-        <div className="eyebrow">
-          <span className="eyebrow-line" />
-          TODAY'S SOLUTION SPOTLIGHT
-        </div>
         <h2 id="explainer-modal-title">Solution Explainer Selected 🎉</h2>
         <p className="auth-lede">
           Randomly selected among members who attempted today's question. Download or copy their share card image to share on WhatsApp or the club group so they can explain their solution!

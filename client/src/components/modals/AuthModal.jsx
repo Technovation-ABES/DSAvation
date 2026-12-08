@@ -40,10 +40,6 @@ export function AuthModal({
         >
           ×
         </button>
-        <div className="eyebrow">
-          <span className="eyebrow-line" />
-          DSAVATION MEMBER ACCESS
-        </div>
         <h2 id="auth-title">
           {authMode === 'signup' ? 'Create your account' : 'Welcome back'}
           <span>.</span>
