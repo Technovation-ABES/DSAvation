@@ -31,6 +31,7 @@ export const QuestionRow = React.memo(function QuestionRow({
           <div className="question-title-line">
             <a
               className="question-title"
+              title={question.title}
               href={`https://leetcode.com/problems/${question.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}/`}
               target="_blank"
               rel="noreferrer"
