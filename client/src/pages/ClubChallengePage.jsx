@@ -68,7 +68,8 @@ function PodiumAvatarDeco({ rank }) {
 }
 
 /** Shared Top-3 podium rendered above both the Daily and Overall leaderboards. */
-function LeaderboardPodium({ entries, ariaLabel, titleFormatter }) {
+function LeaderboardPodium({ entries, ariaLabel }) {
+  const [openTooltipRank, setOpenTooltipRank] = useState(null);
   if (!entries?.length) return null;
   const slots = [
     entries[1] ? { person: entries[1], rank: 2 } : null,
@@ -83,11 +84,25 @@ function LeaderboardPodium({ entries, ariaLabel, titleFormatter }) {
         }
         const { person, rank } = slot;
         const shortName = String(person.name || '').trim().split(' ')[0] || 'Member';
+        const tooltipId = `podium-blaze-tooltip-${rank}`;
         return (
           <div
-            className={`podium-slot podium-rank-${rank}`}
+            className={`podium-slot podium-rank-${rank}${openTooltipRank === rank ? ' is-tooltip-open' : ''}`}
             key={`podium-${person.userId || person.name}-${rank}`}
-            title={titleFormatter(person)}
+            role="button"
+            tabIndex={0}
+            aria-label={`${person.name}, rank ${rank}`}
+            aria-describedby={tooltipId}
+            onClick={() => setOpenTooltipRank((openRank) => (openRank === rank ? null : rank))}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                setOpenTooltipRank(null);
+              } else if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                setOpenTooltipRank((openRank) => (openRank === rank ? null : rank));
+              }
+            }}
+            onBlur={() => setOpenTooltipRank(null)}
           >
             {rank === 1 && (
               <span className="podium-crown" aria-hidden="true">
@@ -102,9 +117,21 @@ function LeaderboardPodium({ entries, ariaLabel, titleFormatter }) {
               <span className={`podium-rank-dot rank-${rank}`}>{rank}</span>
             </div>
             <strong className="podium-name">{shortName}</strong>
-            <div className={`podium-pedestal rank-${rank}`}>
-              <span>{rank}</span>
+            <div
+              className={`podium-pedestal rank-${rank}`}
+              aria-label={`Rank ${rank}; ${person.points ?? 0} points`}
+            >
+              <span className="podium-rank-number" aria-hidden="true">
+                {rank}
+              </span>
+              <span className="podium-normal-points">
+                {person.points ?? 0} pts
+              </span>
             </div>
+            <span className="podium-blaze-tooltip" id={tooltipId} role="tooltip">
+              <IconifyIcon icon="at-icons:fire" width={12} height={12} />
+              <strong>{person.blaze ?? person.aura ?? 0}</strong> Blaze Points
+            </span>
           </div>
         );
       })}
@@ -1088,14 +1115,10 @@ export function ClubChallengePage({
                       <LeaderboardPodium
                         entries={club.dailyLeaderboard}
                         ariaLabel="Top three daily performers"
-                        titleFormatter={(person) =>
-                          `${person.name} · ${person.blaze ?? person.aura ?? 0} blaze${person.department ? ` · ${person.department}` : ''}`
-                        }
                       />
                       <div className="leaderboard-list">
-                        {club.dailyLeaderboard.map((person, index) => {
-                          const rank = index + 1;
-                          const isTopThree = rank <= 3;
+                        {club.dailyLeaderboard.slice(3).map((person, index) => {
+                          const rank = index + 4;
                           const submittedTimeStr = person.submittedAt
                             ? new Date(person.submittedAt).toLocaleTimeString('en-GB', {
                                 hour: '2-digit',
@@ -1118,16 +1141,10 @@ export function ClubChallengePage({
 
                           return (
                             <div
-                              className={`leaderboard-row daily-leaderboard-row ${isTopThree ? `overall-top-row overall-top-${rank}` : ''}`}
+                              className="leaderboard-row daily-leaderboard-row"
                               key={`${person.userId || person.name}:${rank}`}
                             >
-                              {isTopThree ? (
-                                <span className={`overall-medal rank-${rank}`} title={`Rank #${rank}`}>
-                                  {rank}
-                                </span>
-                              ) : (
-                                <span className="rank">{String(rank).padStart(2, '0')}</span>
-                              )}
+                              <span className="rank">{String(rank).padStart(2, '0')}</span>
                               <MemberAvatar person={person} label="" />
                               <div className="leader-person">
                                 <strong>
@@ -1177,6 +1194,8 @@ export function ClubChallengePage({
                   )}
                 </>
               ) : (() => {
+                const visibleLeaderboard =
+                  leaderboardPagination.page === 1 ? leaderboard.slice(3) : leaderboard;
                 const userOverallRank =
                   currentUserRank ||
                   (account
@@ -1207,28 +1226,20 @@ export function ClubChallengePage({
                           <LeaderboardPodium
                             entries={leaderboard}
                             ariaLabel="Top three overall performers"
-                            titleFormatter={(person) =>
-                              `${person.name} · ${person.points ?? 0} pts · ${person.blaze ?? person.aura ?? 0} blaze`
-                            }
                           />
                         )}
                         <div className="leaderboard-list">
-                          {leaderboard.map((person, index) => {
+                          {visibleLeaderboard.map((person, index) => {
                             const rank =
-                              (leaderboardPagination.page - 1) * leaderboardPagination.pageSize + index + 1;
-                            const isTopMedal = leaderboardPagination.page === 1 && rank <= 3;
+                              (leaderboardPagination.page - 1) * leaderboardPagination.pageSize +
+                              index +
+                              (leaderboardPagination.page === 1 ? 4 : 1);
                             return (
                               <div
-                                className={`leaderboard-row ${isTopMedal ? `overall-top-row overall-top-${rank}` : ''}`}
+                                className="leaderboard-row"
                                 key={`${person.githubUsername || person.name}:${rank}`}
                               >
-                                {isTopMedal ? (
-                                  <span className={`overall-medal rank-${rank}`} title={`Rank #${rank}`}>
-                                    {rank}
-                                  </span>
-                                ) : (
-                                  <span className="rank">{String(rank).padStart(2, '0')}</span>
-                                )}
+                                <span className="rank">{String(rank).padStart(2, '0')}</span>
                                 <MemberAvatar person={person} label="" />
                                 <div className="leader-person">
                                   <strong>
