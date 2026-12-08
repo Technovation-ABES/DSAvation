@@ -52,6 +52,7 @@ export function ClubChallengePage({
   loadHistoryPage,
   setExportStudyYear,
   setExportModalOpen,
+  onOpenBlazeModal,
   todaySubmissionsData,
   refreshLeaderboardData,
   refreshingLeaderboard,
@@ -644,20 +645,16 @@ export function ClubChallengePage({
                   </h2>
                 </div>
                 <div className="panel-heading-actions">
-                  {isLeader && (
-                    <button
-                      type="button"
-                      className="button button-quiet export-csv-btn"
-                      onClick={() => {
-                        setExportStudyYear('second-year');
-                        setExportModalOpen(true);
-                      }}
-                      disabled={!club?.assignment && !todaySubmissionsData.questionId}
-                      title="Export today's question activity report as CSV"
-                    >
-                      <Icon name="download" size={14} /> <span>Export as .CSV</span>
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className="button button-quiet blaze-points-trigger"
+                    onClick={() => onOpenBlazeModal?.()}
+                    title="View Blaze Points"
+                    aria-label="View Blaze Points"
+                  >
+                    <IconifyIcon icon="at-icons:fire" width={17} height={17} />
+                   
+                  </button>
                   <button
                     type="button"
                     className="button button-quiet leaderboard-refresh-btn"
