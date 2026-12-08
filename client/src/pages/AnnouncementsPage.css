@@ -273,3 +273,364 @@
     width: 100%;
   }
 }
+
+
+/* Multiple Member Selection */
+.announcement-member-selector {
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  border-radius: 12px;
+  background: rgba(2, 6, 23, 0.35);
+}
+
+.announcement-selection-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+
+.announcement-selection-header > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.announcement-selection-header strong {
+  color: var(--text-primary, #f8fafc);
+  font-size: 14px;
+}
+
+.announcement-selection-header span {
+  padding: 4px 8px;
+  border-radius: 20px;
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.announcement-selection-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.announcement-selection-actions button {
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: #38bdf8;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.announcement-selection-actions button:hover {
+  text-decoration: underline;
+  transform: none;
+}
+
+.announcement-compose .announcement-member-search {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+}
+
+.announcement-member-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 270px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.announcement-member-option {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  margin: 0 !important;
+  padding: 10px 12px;
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.55);
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.announcement-member-option:hover,
+.announcement-member-option.selected {
+  border-color: rgba(56, 189, 248, 0.5);
+  background: rgba(14, 165, 233, 0.09);
+}
+
+.announcement-member-option input {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  accent-color: #0ea5e9;
+  cursor: pointer;
+}
+
+.announcement-member-info {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.announcement-member-info strong {
+  color: var(--text-primary, #f8fafc);
+  font-size: 12px;
+}
+
+.announcement-member-info small {
+  color: var(--text-secondary, #94a3b8);
+  font-size: 10px;
+}
+
+.announcement-member-option > svg {
+  color: #38bdf8;
+  flex-shrink: 0;
+}
+
+.announcement-no-members {
+  grid-column: 1 / -1;
+  padding: 15px;
+  color: var(--text-secondary, #94a3b8);
+  text-align: center;
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .announcement-selection-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .announcement-member-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ANNOUNCEMENT DELETE BUTTON */
+
+.announcement-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+.announcement-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  border-radius: 9px;
+  background: rgba(248, 113, 113, 0.08);
+  color: #f87171;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.announcement-delete-btn:hover {
+  background: rgba(248, 113, 113, 0.17);
+  border-color: rgba(248, 113, 113, 0.6);
+  transform: translateY(-1px);
+}
+
+.announcement-delete-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* DELETE CONFIRMATION MODAL */
+
+.announcement-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(7px);
+}
+
+.announcement-delete-modal {
+  width: 100%;
+  max-width: 420px;
+  padding: 28px;
+  border: 1px solid var(--border, rgba(105, 202, 255, 0.2));
+  border-radius: 18px;
+  background: var(--panel, #101c30);
+  color: var(--text, #f4f5f7);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+  text-align: center;
+  animation: announcementModalIn 0.2s ease;
+}
+
+.announcement-delete-icon {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 17px;
+  border-radius: 16px;
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.12);
+}
+
+.announcement-delete-modal h3 {
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+
+.announcement-delete-modal p {
+  margin: 0;
+  color: var(--muted, #a5b4c7);
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.announcement-delete-modal p strong {
+  color: var(--text, #f4f5f7);
+}
+
+.announcement-delete-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.announcement-delete-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 17px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.announcement-delete-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.announcement-cancel-btn {
+  border: 1px solid var(--border, #334155);
+  background: transparent;
+  color: var(--text, #f4f5f7);
+}
+
+.announcement-cancel-btn:hover {
+  background: rgba(148, 163, 184, 0.1);
+}
+
+.announcement-confirm-delete-btn {
+  border: 1px solid #dc4545;
+  background: #dc4545;
+  color: white;
+}
+
+.announcement-confirm-delete-btn:hover {
+  background: #c93636;
+}
+
+@keyframes announcementModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 480px) {
+  .announcement-delete-modal {
+    padding: 23px 18px;
+  }
+
+  .announcement-delete-actions {
+    flex-direction: column-reverse;
+  }
+
+  .announcement-delete-actions button {
+    width: 100%;
+  }
+}
+
+/* MEMBER HIDE BUTTON */
+
+.announcement-hide-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border: 1px solid rgba(105, 202, 255, 0.3);
+  border-radius: 9px;
+  background: rgba(105, 202, 255, 0.08);
+  color: #69caff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.announcement-hide-btn:hover {
+  background: rgba(105, 202, 255, 0.16);
+  border-color: rgba(105, 202, 255, 0.6);
+  transform: translateY(-1px);
+}
+
+.announcement-hide-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* HIDE CONFIRMATION BUTTON */
+
+.announcement-confirm-hide-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 17px;
+  border: 1px solid #249bd1;
+  border-radius: 9px;
+  background: #1687bd;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.announcement-confirm-hide-btn:hover {
+  background: #0875aa;
+}
+
+.announcement-confirm-hide-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

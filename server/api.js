@@ -3055,19 +3055,60 @@ export async function handleApiNode(req, res, options = {}) {
       return json(res, 200, await leaderboard(db, url, viewer));
     }
     const user = await requireUser(req, db);
+       // ANNOUNCEMENTS
+    // if (url.pathname === '/api/announcements' && method === 'GET') {
+    //   const announcements = await db.collection('announcements')
+    //     .find({
+    //       $or: [
+    //         { audience: 'everyone' },
+    //         { audience: 'individual', recipientId: String(user._id) },
+    //         { audience: 'selected', recipientIds: String(user._id) },
+    //         { createdBy: user._id },
+    //       ],
+    //     })
+    //     .sort({ createdAt: -1 })
+    //     .limit(100)
+    //     .toArray();
+
+    //   return json(res, 200, {
+    //     announcements: announcements.map((item) => ({
+    //       id: String(item._id),
+    //       title: item.title,
+    //       message: item.message,
+    //       audience: item.audience,
+    //       createdByName: item.createdByName,
+    //       createdAt: item.createdAt,
+    //     })),
+    //   });
+    // }
+
     // ANNOUNCEMENTS
     if (url.pathname === '/api/announcements' && method === 'GET') {
+      const hiddenItems = await db.collection('hiddenAnnouncements')
+        .find({ userId: String(user._id) })
+        .project({ announcementId: 1 })
+        .toArray();
+    
+      const hiddenIds = hiddenItems.map((item) => {
+        return ObjectId.isValid(item.announcementId)
+          ? new ObjectId(item.announcementId)
+          : null;
+      }).filter(Boolean);
+    
       const announcements = await db.collection('announcements')
         .find({
+          _id: { $nin: hiddenIds },
           $or: [
             { audience: 'everyone' },
             { audience: 'individual', recipientId: String(user._id) },
+            { audience: 'selected', recipientIds: String(user._id) },
+            { createdBy: user._id },
           ],
         })
         .sort({ createdAt: -1 })
         .limit(100)
         .toArray();
-
+    
       return json(res, 200, {
         announcements: announcements.map((item) => ({
           id: String(item._id),
@@ -3080,14 +3121,83 @@ export async function handleApiNode(req, res, options = {}) {
       });
     }
 
+    // ANNOUNCEMENTS - DELETE (ADMIN ONLY)
+    const deleteAnnouncementMatch = url.pathname.match(
+      /^\/api\/announcements\/([a-f0-9]{24})$/
+    );
+    
+    if (deleteAnnouncementMatch && method === 'DELETE') {
+      requireRole(user, 'admin');
+    
+      const announcementId = deleteAnnouncementMatch[1];
+    
+      const result = await db.collection('announcements').deleteOne({
+        _id: new ObjectId(announcementId),
+      });
+    
+      if (result.deletedCount === 0) {
+        throw new HttpError(404, 'Announcement not found.');
+      }
+    
+      await db.collection('hiddenAnnouncements').deleteMany({
+        announcementId,
+      });
+    
+      return json(res, 200, {
+        ok: true,
+        message: 'Announcement deleted successfully.',
+      });
+    }
+
+    // ANNOUNCEMENTS - HIDE (CURRENT USER ONLY)
+    const hideAnnouncementMatch = url.pathname.match(
+      /^\/api\/announcements\/([a-f0-9]{24})\/hide$/
+    );
+    
+    if (hideAnnouncementMatch && method === 'POST') {
+      const announcementId = hideAnnouncementMatch[1];
+    
+      const announcement = await db.collection('announcements').findOne({
+        _id: new ObjectId(announcementId),
+        $or: [
+          { audience: 'everyone' },
+          { audience: 'individual', recipientId: String(user._id) },
+          { audience: 'selected', recipientIds: String(user._id) },
+        ],
+      });
+    
+      if (!announcement) {
+        throw new HttpError(404, 'Announcement not found.');
+      }
+    
+      await db.collection('hiddenAnnouncements').updateOne(
+        {
+          announcementId,
+          userId: String(user._id),
+        },
+        {
+          $setOnInsert: {
+            announcementId,
+            userId: String(user._id),
+            hiddenAt: new Date(),
+          },
+        },
+        { upsert: true }
+      );
+    
+      return json(res, 200, {
+        ok: true,
+        message: 'Announcement hidden successfully.',
+      });
+    }
+
     if (url.pathname === '/api/announcements' && method === 'POST') {
       requireRole(user, 'admin');
 
       const body = await readBody(req);
       const title = String(body.title || '').trim();
       const message = String(body.message || '').trim();
-      const audience = String(body.audience || '');
-      const recipientId = String(body.recipientId || '').trim();
+      const audience = String(body.audience || '').trim();
 
       if (title.length < 3 || title.length > 120) {
         throw new HttpError(400, 'Title must be between 3 and 120 characters.');
@@ -3097,18 +3207,22 @@ export async function handleApiNode(req, res, options = {}) {
         throw new HttpError(400, 'Message must be between 1 and 5000 characters.');
       }
 
-      if (!['everyone', 'individual'].includes(audience)) {
+      if (!['everyone', 'individual', 'selected'].includes(audience)) {
         throw new HttpError(400, 'Choose a valid audience.');
       }
 
-      let recipient = null;
+      let recipientId = null;
+      let recipientIds = [];
+      let recipients = [];
 
       if (audience === 'individual') {
+        recipientId = String(body.recipientId || '').trim();
+
         if (!ObjectId.isValid(recipientId)) {
           throw new HttpError(400, 'Choose a valid member.');
         }
 
-        recipient = await db.collection('users').findOne({
+        const recipient = await db.collection('users').findOne({
           _id: new ObjectId(recipientId),
           ...approvedUserFilter(),
         });
@@ -3116,13 +3230,53 @@ export async function handleApiNode(req, res, options = {}) {
         if (!recipient) {
           throw new HttpError(404, 'Member not found.');
         }
+
+        recipientId = String(recipient._id);
+      }
+
+      if (audience === 'selected') {
+        const rawRecipientIds = Array.isArray(body.recipientIds)
+          ? body.recipientIds
+          : [];
+
+        recipientIds = [...new Set(
+          rawRecipientIds
+            .map((id) => String(id).trim())
+            .filter(Boolean)
+        )];
+
+        if (recipientIds.length === 0) {
+          throw new HttpError(400, 'Select at least one member.');
+        }
+
+        if (recipientIds.length > 100) {
+          throw new HttpError(400, 'You can select a maximum of 100 members.');
+        }
+
+        const invalidIds = recipientIds.filter((id) => !ObjectId.isValid(id));
+
+        if (invalidIds.length > 0) {
+          throw new HttpError(400, 'One or more selected members are invalid.');
+        }
+
+        recipients = await db.collection('users').find({
+          _id: { $in: recipientIds.map((id) => new ObjectId(id)) },
+          ...approvedUserFilter(),
+        }).toArray();
+
+        if (recipients.length !== recipientIds.length) {
+          throw new HttpError(404, 'One or more selected members were not found or are not approved.');
+        }
+
+        recipientIds = recipients.map((member) => String(member._id));
       }
 
       const announcement = {
         title,
         message,
         audience,
-        recipientId: audience === 'individual' ? String(recipient._id) : null,
+        recipientId: audience === 'individual' ? recipientId : null,
+        recipientIds: audience === 'selected' ? recipientIds : [],
         createdBy: user._id,
         createdByName: user.name,
         createdAt: new Date(),
@@ -3291,7 +3445,6 @@ export async function handleApiNode(req, res, options = {}) {
     return json(res, status, { error: publicMessage, reqId }, { 'X-Request-Id': reqId });
   }
 }
-
 export async function handleApiFetch(request, options = {}) {
   const rawBody = Buffer.from(await request.arrayBuffer());
   const headers = Object.fromEntries(request.headers.entries());
