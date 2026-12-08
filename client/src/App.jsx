@@ -35,6 +35,9 @@ import { ExplainerModal } from "./components/modals/ExplainerModal.jsx";
 import { RepickModal } from "./components/modals/RepickModal.jsx";
 import { ExportCsvModal } from "./components/modals/ExportCsvModal.jsx";
 import { MessageBroadcastModal } from "./components/modals/MessageBroadcastModal.jsx";
+import { BlazePointsModal } from "./components/modals/BlazePointsModal.jsx";
+import { AnnouncementsPage } from "./pages/AnnouncementsPage.jsx";
+import PointsPage from "./pages/PointsPage.jsx";
 
 function shuffleSliceDeterministic(items, start, end, seedStr) {
   if (start < 0 || end - start <= 1) return items;
@@ -222,6 +225,7 @@ export function App() {
   const [memberQuery, setMemberQuery] = useState('');
   const [publicPreferenceBusy, setPublicPreferenceBusy] = useState(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [blazePointsModalOpen, setBlazePointsModalOpen] = useState(false);
   const [exportTarget, setExportTarget] = useState('attempted');
   const [exportStudyYear, setExportStudyYear] = useState('second-year');
   const [exportDepartment, setExportDepartment] = useState('all');
@@ -1711,6 +1715,7 @@ export function App() {
       {view === "dashboard" && isAdmin && (
         <DashboardPage
           isAdmin={isAdmin}
+          navigate={navigate}
           account={account}
           memberFilter={memberFilter}
           setMemberFilter={setMemberFilter}
@@ -1764,6 +1769,7 @@ export function App() {
 
       {view === "club" && (
         <ClubChallengePage
+          onOpenBlazeModal={() => setBlazePointsModalOpen(true)}
           account={account}
           club={club}
           assignedQuestion={assignedQuestion}
@@ -1824,7 +1830,13 @@ export function App() {
           setAuthOpen={setAuthOpen}
         />
       )}
-
+      {view === "announcements" && (
+          <AnnouncementsPage
+              account={account}
+              isAdmin={isAdmin}
+          />
+        )}
+        {view === "points" && <PointsPage />}
       <ExplainerModal
         explainerModalOpen={explainerModalOpen}
         selectedExplainer={selectedExplainer}
@@ -1852,6 +1864,11 @@ export function App() {
         setRepickWaivePenalty={setRepickWaivePenalty}
         repickLoading={repickLoading}
         repickCandidates={repickCandidates}
+      />
+
+      <BlazePointsModal
+        open={blazePointsModalOpen}
+        onClose={() => setBlazePointsModalOpen(false)}
       />
 
       <ExportCsvModal

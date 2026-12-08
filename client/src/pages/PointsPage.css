@@ -1,0 +1,331 @@
+
+.points-page {
+  width: min(1100px, 94%);
+  margin: 0 auto;
+  padding: 42px 0 70px;
+  color: var(--text, #f4f7ff);
+  position: relative;
+}
+
+/* HERO */
+.points-hero {
+  text-align: center;
+  padding: 42px 20px 50px;
+  position: relative;
+}
+
+.points-hero-icon {
+  font-size: 44px;
+  margin-bottom: 12px;
+  filter: drop-shadow(0 0 16px rgba(245, 158, 11, 0.35));
+}
+
+.points-eyebrow {
+  color: #69caff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+.points-hero h1 {
+  font-size: clamp(38px, 6vw, 62px);
+  margin: 12px 0;
+  letter-spacing: -2px;
+  font-weight: 850;
+}
+
+.points-hero h1 span {
+  color: #65c9ff;
+}
+
+.points-hero > p:last-child {
+  max-width: 560px;
+  margin: 0 auto;
+  line-height: 1.7;
+  color: var(--muted, #9ba9bd);
+  font-size: 14px;
+}
+
+/* SECTION LAYOUT */
+.points-section {
+  margin-top: 58px;
+}
+
+.points-section-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.points-section-heading > span {
+  color: #69caff;
+  font-weight: 800;
+  font-size: 13px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.09);
+  border: 1px solid rgba(56, 189, 248, 0.15);
+}
+
+.points-section-heading h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 750;
+}
+
+.points-section-heading p {
+  margin: 0;
+  color: var(--muted, #9ba9bd);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* GRIDS */
+.points-overview,
+.difficulty-grid,
+.explainer-grid,
+.optional-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+/* GLASS CARDS */
+.points-card,
+.difficulty-card,
+.explainer-card,
+.optional-card,
+.points-example {
+  background:
+    linear-gradient(145deg, rgba(20, 34, 57, 0.92), rgba(13, 21, 38, 0.94));
+  border: 1px solid rgba(105, 202, 255, 0.14);
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  transition: transform 0.22s ease, border-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.points-card:hover,
+.difficulty-card:hover,
+.explainer-card:hover,
+.optional-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(105, 202, 255, 0.38);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.2),
+    0 0 20px rgba(56, 189, 248, 0.05);
+}
+
+.points-card-icon {
+  font-size: 27px;
+}
+
+.points-card h2 {
+  font-size: 18px;
+  margin: 14px 0 8px;
+  font-weight: 750;
+}
+
+.points-value {
+  font-size: clamp(29px, 4vw, 38px);
+  font-weight: 850;
+  color: #69caff;
+  letter-spacing: -1px;
+}
+
+.points-card p,
+.difficulty-card p,
+.explainer-card p,
+.optional-card p {
+  color: var(--muted, #9ba9bd);
+  line-height: 1.7;
+  font-size: 13px;
+  margin-bottom: 0;
+}
+
+/* DIFFICULTY CARDS */
+.difficulty-card h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 750;
+}
+
+.difficulty-base {
+  font-size: 40px;
+  font-weight: 850;
+  margin-top: 14px;
+  color: #69caff;
+  letter-spacing: -1px;
+}
+
+.difficulty-card strong {
+  color: #69caff;
+  display: block;
+  margin-top: 14px;
+}
+
+.difficulty-card small {
+  display: block;
+  color: var(--muted, #9ba9bd);
+  margin-top: 5px;
+}
+
+.difficulty-divider {
+  border-top: 1px solid rgba(105, 202, 255, 0.13);
+  margin-top: 18px;
+}
+
+.rank-examples {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 20px 0 12px;
+}
+
+.rank-examples span {
+  padding: 13px 8px;
+  border-radius: 12px;
+  background: rgba(56, 189, 248, 0.07);
+  border: 1px solid rgba(56, 189, 248, 0.1);
+  color: var(--muted, #a9b8ca);
+  font-size: 12px;
+  text-align: center;
+}
+
+.rank-examples strong {
+  display: block;
+  font-size: 21px;
+  color: #69caff;
+  margin-top: 7px;
+}
+
+/* EXPLAINER */
+.explainer-symbol {
+  font-size: 25px;
+}
+
+.explainer-card h3,
+.optional-card h3 {
+  font-size: 16px;
+  margin: 13px 0 8px;
+  font-weight: 750;
+}
+
+.explainer-card > strong,
+.optional-card > strong {
+  color: #69caff;
+  font-size: 19px;
+}
+
+/* EXAMPLES */
+.points-example {
+  margin-top: 18px;
+}
+
+.points-example h3 {
+  margin-top: 0;
+}
+
+.points-example p,
+.points-example small {
+  color: var(--muted, #9ba9bd);
+  line-height: 1.7;
+}
+
+.optional-card > div {
+  font-size: 27px;
+}
+
+/* IMPORTANT NOTES */
+.points-note {
+  margin-top: 18px;
+  padding: 17px 20px;
+  border-radius: 13px;
+  background: rgba(56, 189, 248, 0.07);
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  color: var(--text, #e8f2ff);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.points-note strong {
+  color: #69caff;
+}
+
+/* FOOTER */
+.points-footer {
+  text-align: center;
+  margin-top: 65px;
+  padding: 35px 20px;
+  border-top: 1px solid rgba(105, 202, 255, 0.15);
+}
+
+.points-footer > span {
+  font-size: 32px;
+  filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.3));
+}
+
+.points-footer h2 {
+  font-size: clamp(18px, 3vw, 25px);
+  font-weight: 800;
+}
+
+.points-footer p {
+  color: var(--muted, #9ba9bd);
+  font-size: 13px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 650px) {
+  .points-page {
+    padding-top: 24px;
+  }
+
+  .points-hero {
+    padding: 30px 10px 35px;
+  }
+
+  .points-overview,
+  .difficulty-grid,
+  .explainer-grid,
+  .optional-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rank-examples {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .points-section {
+    margin-top: 42px;
+  }
+
+  .points-section-heading h2 {
+    font-size: 19px;
+  }
+
+  .points-card,
+  .difficulty-card,
+  .explainer-card,
+  .optional-card,
+  .points-example {
+    padding: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .points-card,
+  .difficulty-card,
+  .explainer-card,
+  .optional-card {
+    transition: none;
+  }
+
+  .points-card:hover,
+  .difficulty-card:hover,
+  .explainer-card:hover,
+  .optional-card:hover {
+    transform: none;
+  }
+}

@@ -4,7 +4,9 @@ export function getViewFromPath(path) {
   if (path === '/challenge' || path === '/club') return 'club';
   if (path === '/activity' || path === '/practice') return 'activity';
   if (path === '/account' || path === '/progress') return 'progress';
+  if (path === '/points') return 'points';
   if (path === '/reset-password') return 'reset-password';
+  if (path === '/announcements') return 'announcements';
   return 'general';
 }
 
@@ -14,7 +16,8 @@ export function getPathFromView(v) {
   if (v === 'club') return '/challenge';
   if (v === 'activity') return '/activity';
   if (v === 'progress') return '/account';
+  if (v === 'points') return '/points';
   if (v === 'reset-password') return '/reset-password';
+  if (v === 'announcements') return '/announcements';
   return '/';
 }
-
