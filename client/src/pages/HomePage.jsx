@@ -256,7 +256,7 @@ export function HomePage({
               </h2>
             </div>
             <span className="question-total">
-              {visibleQuestions.length} <i>/</i> 220 QUESTIONS
+              220 QUESTIONS
             </span>
           </div>
           <div className="filter-bar">
@@ -362,7 +362,7 @@ export function HomePage({
                 Previous
               </button>
               <span>
-                Page {safeQuestionPage} of {totalQuestionPages} · {visibleQuestions.length} questions
+                Page {safeQuestionPage} of {totalQuestionPages}
               </span>
               <button
                 type="button"

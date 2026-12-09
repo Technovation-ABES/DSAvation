@@ -11111,11 +11111,13 @@ details[open]>.admin-activity-summary svg {
   color: #bae6fd;
 }
 
-.member-directory-card.has-custom-bg .directory-socials-links>span {
+
+.member-directory-card.has-custom-bg .directory-socials-links > span {
   color: #94a3b8;
 }
 
-.member-directory-card.has-custom-bg .leetcode-inline-load-btn {
+/* Refresh / Reload stats button - all member cards */
+.member-directory-card .leetcode-inline-load-btn {
   color: #111827 !important;
   background: #f1ece4;
   border: 1px solid rgba(255, 255, 255, 0.25);
@@ -11127,14 +11129,14 @@ details[open]>.admin-activity-summary svg {
   transition: all 140ms ease;
 }
 
-.member-directory-card.has-custom-bg .leetcode-inline-load-btn:hover:not(:disabled) {
+.member-directory-card .leetcode-inline-load-btn:hover:not(:disabled) {
   color: #090d16 !important;
   background: #ffffff;
   border-color: #ffffff;
   transform: translateY(-1px);
 }
 
-.member-directory-card.has-custom-bg .directory-leetcode {
+.member-directory-card .directory-leetcode {
   background: rgba(255, 255, 255, 0.025);
   padding: 12px 14px;
   border-radius: 12px;
