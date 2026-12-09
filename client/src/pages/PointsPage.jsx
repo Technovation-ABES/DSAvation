@@ -18,7 +18,7 @@ function PointsPage() {
         <div className="points-hero-icon">🔥</div>
 
         <h1>
-          Points <span>&</span> Blaze
+          Points, Blaze and Positions
         </h1>
 
         <p>
@@ -243,7 +243,7 @@ function PointsPage() {
               <PotionIcon size={18} /> +0.5
             </strong>
             <p>
-              When you have at least one missed past challenge, solving Today&apos;s
+              When you have at least one missed past challenge, solving Today's
               Question of the Day awards <strong>+0.5</strong> toward your Recovery Potion
               balance.
             </p>
