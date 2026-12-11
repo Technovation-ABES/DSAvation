@@ -242,7 +242,7 @@ export function ClubChallengePage({
   const [recoveryMethod, setRecoveryMethod] = useState('');
   const [backlogPage, setBacklogPage] = useState(1);
   const [backlogOpen, setBacklogOpen] = useState(false);
-  const [questionInfoOpen, setQuestionInfoOpen] = useState(false);
+  const [leetcodeInfoOpen, setLeetcodeInfoOpen] = useState(false);
 
   const backlogList = backlogData?.backlog || [];
   const totalBacklogPages = Math.max(1, Math.ceil(backlogList.length / BACKLOG_PAGE_SIZE));
@@ -296,24 +296,6 @@ export function ClubChallengePage({
                 <div className="panel-header">
                   <div className="qotd-title-row">
                     <h2>{assignedQuestion ? assignedQuestion.title : 'No assignment today'}</h2>
-                    {assignedQuestion && (
-                      <span
-                        className="qotd-info-wrap"
-                        onMouseEnter={() => setQuestionInfoOpen(true)}
-                        onMouseLeave={() => setQuestionInfoOpen(false)}
-                      >
-                        <button
-                          type="button"
-                          className="submission-info qotd-info-btn"
-                          aria-label="Show topic and pattern"
-                          aria-expanded={questionInfoOpen}
-                          title="Show topic and pattern"
-                          onClick={() => setQuestionInfoOpen((open) => !open)}
-                        >
-                          <Icon name="info" size={13} />
-                        </button>
-                      </span>
-                    )}
                   </div>
                   <div className="panel-heading-actions">
                     {assignedQuestion && (
@@ -325,12 +307,8 @@ export function ClubChallengePage({
                   <>
                     <div className="assignment-meta">
                       <span>LeetCode #{assignedQuestion.id}</span>
-                      {questionInfoOpen && (
-                        <>
-                          <span>{assignedQuestion.topic}</span>
-                          <span>{assignedQuestion.pattern}</span>
-                        </>
-                      )}
+                      <span>{assignedQuestion.topic}</span>
+                      <span>{assignedQuestion.pattern}</span>
                     </div>
                     <p className="assignment-prompt">
                       Submit today’s verified solution{' '}
@@ -483,13 +461,27 @@ export function ClubChallengePage({
                                 <IconifyIcon icon="bxl:leetcode" width={14} height={14} />
                                 LeetCode: <strong>@{account.leetcodeUsername}</strong>
                               </span>
+                              <button
+                                type="button"
+                                className="submission-info"
+                                aria-label="Show LeetCode submission instructions"
+                                aria-expanded={leetcodeInfoOpen}
+                                aria-controls="leetcode-submission-instructions"
+                                onClick={() => setLeetcodeInfoOpen((open) => !open)}
+                                onMouseEnter={() => setLeetcodeInfoOpen(true)}
+                                onMouseLeave={() => setLeetcodeInfoOpen(false)}
+                              >
+                                <Icon name="info" size={13} />
+                              </button>
                             </div>
-                            <p>
-                              Solve <strong>{assignedQuestion.title}</strong> on LeetCode under{' '}
-                              <strong>@{account.leetcodeUsername}</strong> and obtain an <strong>Accepted</strong> status{' '}
-                              <strong>today</strong>.<br /> Once submitted on LeetCode, click below to verify directly and award your
-                              club point.
-                            </p>
+                            {leetcodeInfoOpen && (
+                              <p id="leetcode-submission-instructions">
+                                Solve <strong>{assignedQuestion.title}</strong> on LeetCode under{' '}
+                                <strong>@{account.leetcodeUsername}</strong> and obtain an <strong>Accepted</strong> status{' '}
+                                <strong>today</strong>.<br /> Once submitted on LeetCode, click below to verify directly and award
+                                your club point.
+                              </p>
+                            )}
                             <div className="leetcode-direct-actions">
                               <button
                                 type="button"

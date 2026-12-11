@@ -1878,7 +1878,7 @@ p {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
 }
 
@@ -1922,8 +1922,18 @@ p {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   margin-top: 2px;
+}
+
+.leetcode-direct-meta .submission-info:hover,
+.leetcode-direct-meta .submission-info:focus-visible,
+.leetcode-direct-meta .submission-info[aria-expanded="true"] {
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(56, 189, 248, 0.18);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
 }
 
 .leetcode-submit-button {
@@ -1991,31 +2001,6 @@ p {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-}
-
-.qotd-info-wrap {
-  display: inline-flex;
-  align-items: center;
-}
-
-.qotd-panel .submission-info {
-  width: 20px;
-  height: 20px;
-  display: inline-grid;
-  place-items: center;
-  border-radius: 50%;
-  color: #7dd3fc;
-  background: rgba(56, 189, 248, 0.14);
-  border: 1px solid rgba(56, 189, 248, 0.25);
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.qotd-panel .submission-info:hover,
-.qotd-panel .submission-info[aria-expanded="true"] {
-  background: rgba(56, 189, 248, 0.28);
-  color: #f0f9ff;
-  border-color: rgba(56, 189, 248, 0.45);
 }
 
 .qotd-panel .submission-help {
