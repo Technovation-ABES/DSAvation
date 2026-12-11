@@ -41,6 +41,7 @@ import { formatPotionQty } from "./components/common/PotionIcon.jsx";
 import { BlazePointsModal } from "./components/modals/BlazePointsModal.jsx";
 import { AnnouncementsPage } from "./pages/AnnouncementsPage.jsx";
 import PointsPage from "./pages/PointsPage.jsx";
+import CreditsPage from "./pages/CreditsPage.jsx";
 
 function shuffleSliceDeterministic(items, start, end, seedStr) {
   if (start < 0 || end - start <= 1) return items;
@@ -1957,6 +1958,7 @@ export function App() {
           />
         )}
         {view === "points" && <PointsPage />}
+        {view === "credits" && <CreditsPage />}
       <ExplainerModal
         explainerModalOpen={explainerModalOpen}
         selectedExplainer={selectedExplainer}

@@ -7,6 +7,7 @@ export function getViewFromPath(path) {
   if (path === '/points') return 'points';
   if (path === '/reset-password') return 'reset-password';
   if (path === '/announcements') return 'announcements';
+  if (path === '/credits') return 'credits';
   return 'general';
 }
 
@@ -19,5 +20,6 @@ export function getPathFromView(v) {
   if (v === 'points') return '/points';
   if (v === 'reset-password') return '/reset-password';
   if (v === 'announcements') return '/announcements';
+  if (v === 'credits') return '/credits';
   return '/';
 }
