@@ -9,8 +9,8 @@ export const CREDITS_CREATORS = [
     accent: '#e11d48',
     tagline:
       'Sparked the original DSAvation concept and engineered the automated GitHub commit verification, activity heatmaps, and Excel reporting pipelines.',
-    figureImage: '/credits/vedant-figure.png',
-    portraitImage: '/credits/vedant-portrait.jpg',
+    figureImage: '/credits/vedant-figure.webp',
+    portraitImage: '/credits/vedant-portrait.webp',
     githubUrl: 'https://github.com/VedisVigourous',
     linkedinUrl: 'https://linkedin.com/in/vadanta',
     receiptItems: [
@@ -31,8 +31,8 @@ export const CREDITS_CREATORS = [
     accent: '#a855f7',
     tagline:
       'Engineered transactional email delivery, password recovery dispatch, and club communication workflows that keep every member connected.',
-    figureImage: '/credits/dishant-figure.png',
-    portraitImage: '/credits/dishant-portrait.jpg',
+    figureImage: '/credits/dishant-figure.webp',
+    portraitImage: '/credits/dishant-portrait.webp',
     githubUrl: 'https://github.com/dishantgahlot',
     linkedinUrl: 'https://linkedin.com/in/dishant-gahlot/',
     receiptItems: [
@@ -53,8 +53,8 @@ export const CREDITS_CREATORS = [
     accent: '#16a34a',
     tagline:
       'Led the engineering squad and shaped the visual language, theme architecture, and UX refinements across the entire DSAvation experience.',
-    figureImage: '/credits/yash-figure.png',
-    portraitImage: '/credits/yash-portrait.jpg',
+    figureImage: '/credits/yash-figure.webp',
+    portraitImage: '/credits/yash-portrait.webp',
     githubUrl: 'https://github.com/Yash-1704',
     linkedinUrl: 'https://www.linkedin.com/in/yash-404-dev/',
     receiptItems: [
@@ -75,8 +75,8 @@ export const CREDITS_CREATORS = [
     accent: '#06b6d4',
     tagline:
       'Built the core full-stack engine, MongoDB schema and indexing, and end-to-end API infrastructure powering daily challenges and leaderboards.',
-    figureImage: '/credits/harsh-figure.png',
-    portraitImage: '/credits/harsh-portrait.jpg',
+    figureImage: '/credits/harsh-figure.webp',
+    portraitImage: '/credits/harsh-portrait.webp',
     githubUrl: 'https://github.com/harshtiwari47',
     linkedinUrl: 'https://www.linkedin.com/in/harsh-tiwari-hrsri/',
     receiptItems: [
@@ -97,8 +97,8 @@ export const CREDITS_CREATORS = [
     accent: '#2563eb',
     tagline:
       'Executed the final-mile UI polish—tightening responsive layouts, visual hierarchy, and interactive details right into production.',
-    figureImage: '/credits/aditya-figure.png',
-    portraitImage: '/credits/aditya-portrait.jpg',
+    figureImage: '/credits/aditya-figure.webp',
+    portraitImage: '/credits/aditya-portrait.webp',
     githubUrl: 'https://github.com/adityadubey2211-prog',
     linkedinUrl: 'https://www.linkedin.com/in/aditya-dubey-4182432a4/',
     receiptItems: [
