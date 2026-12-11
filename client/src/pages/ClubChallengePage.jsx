@@ -457,32 +457,24 @@ export function ClubChallengePage({
                         ) : (
                           <div className="leetcode-direct-box">
                             <div className="leetcode-direct-meta">
-                              <span className="leetcode-user-tag">
-                                <IconifyIcon icon="bxl:leetcode" width={14} height={14} />
-                                LeetCode: <strong>@{account.leetcodeUsername}</strong>
-                              </span>
-                              <button
-                                type="button"
-                                className="submission-info"
-                                aria-label="Show LeetCode submission instructions"
-                                aria-expanded={leetcodeInfoOpen}
-                                aria-controls="leetcode-submission-instructions"
-                                onClick={() => setLeetcodeInfoOpen((open) => !open)}
-                                onMouseEnter={() => setLeetcodeInfoOpen(true)}
-                                onMouseLeave={() => setLeetcodeInfoOpen(false)}
-                              >
-                                <Icon name="info" size={13} />
-                              </button>
-                            </div>
-                            {leetcodeInfoOpen && (
-                              <p id="leetcode-submission-instructions">
-                                Solve <strong>{assignedQuestion.title}</strong> on LeetCode under{' '}
-                                <strong>@{account.leetcodeUsername}</strong> and obtain an <strong>Accepted</strong> status{' '}
-                                <strong>today</strong>.<br /> Once submitted on LeetCode, click below to verify directly and award
-                                your club point.
-                              </p>
-                            )}
-                            <div className="leetcode-direct-actions">
+                              <div className="leetcode-direct-meta-left">
+                                <span className="leetcode-user-tag">
+                                  <IconifyIcon icon="bxl:leetcode" width={14} height={14} />
+                                  LeetCode: <strong>@{account.leetcodeUsername}</strong>
+                                </span>
+                                <button
+                                  type="button"
+                                  className="submission-info"
+                                  aria-label="Show LeetCode submission instructions"
+                                  aria-expanded={leetcodeInfoOpen}
+                                  aria-controls="leetcode-submission-instructions"
+                                  onClick={() => setLeetcodeInfoOpen((open) => !open)}
+                                  onMouseEnter={() => setLeetcodeInfoOpen(true)}
+                                  onMouseLeave={() => setLeetcodeInfoOpen(false)}
+                                >
+                                  <Icon name="info" size={13} />
+                                </button>
+                              </div>
                               <button
                                 type="button"
                                 className="leetcode-submit-button"
@@ -499,6 +491,14 @@ export function ClubChallengePage({
                                 )}
                               </button>
                             </div>
+                            {leetcodeInfoOpen && (
+                              <p id="leetcode-submission-instructions">
+                                Solve <strong>{assignedQuestion.title}</strong> on LeetCode under{' '}
+                                <strong>@{account.leetcodeUsername}</strong> and obtain an <strong>Accepted</strong> status{' '}
+                                <strong>today</strong>.<br /> Once submitted on LeetCode, click below to verify directly and award
+                                your club point.
+                              </p>
+                            )}
                           </div>
                         )}
                       </div>
