@@ -16,6 +16,7 @@ import {
 } from "./utils/messageTemplates.js";
 import { normalizeQuestions } from "./utils/normalizeQuestions.js";
 import { initialTheme, rememberDarkStyle, storedDarkStyle, rememberLightStyle, storedLightStyle } from "./utils/theme.js";
+import { ANNOUNCEMENTS_UPDATED_EVENT } from "./utils/announcementsSeen.js";
 import { getViewFromPath, getPathFromView } from "./routes/routes.js";
 
 import { AtmosphereBackdrop } from "./components/atmosphere/AtmosphereBackdrop.jsx";
@@ -184,6 +185,7 @@ export function App() {
   const [activityPagination, setActivityPagination] = useState({ page: 1, pageSize: 10, total: 0, totalPages: 1 });
   const [rateLimitCount, setRateLimitCount] = useState(null);
   const [rateLimitBusy, setRateLimitBusy] = useState(false);
+  const [announcementCount, setAnnouncementCount] = useState(null);
   const [scoredSubmissions, setScoredSubmissions] = useState([]);
   const [scoredPagination, setScoredPagination] = useState({ page: 1, pageSize: 10, total: 0, totalPages: 1 });
   const [leaderboardPagination, setLeaderboardPagination] = useState({ page: 1, pageSize: 20, total: 0, totalPages: 1 });
@@ -241,7 +243,7 @@ export function App() {
   const [showMembersHeatmap, setShowMembersHeatmap] = useState(false);
   const [submissionHeatmapCounts, setSubmissionHeatmapCounts] = useState({});
   const [submissionHeatmapSecondYearCounts, setSubmissionHeatmapSecondYearCounts] = useState({});
-  const [heatmapSecondYearOnly, setHeatmapSecondYearOnly] = useState(false);
+  const [heatmapSecondYearOnly, setHeatmapSecondYearOnly] = useState(true);
   const [submissionHeatmapBusy, setSubmissionHeatmapBusy] = useState(false);
   const [heatmapDayModal, setHeatmapDayModal] = useState(null); // { date, count }
   const [heatmapDayData, setHeatmapDayData] = useState(null);  // { date, submissions, count }
@@ -719,6 +721,15 @@ export function App() {
     }
   }
 
+  async function refreshAnnouncementCount() {
+    try {
+      const result = await api('/announcements');
+      setAnnouncementCount(Array.isArray(result.announcements) ? result.announcements.length : 0);
+    } catch {
+      // ignore
+    }
+  }
+
   async function clearAllRateLimits() {
     setRateLimitBusy(true);
     try {
@@ -1059,8 +1070,21 @@ export function App() {
     if (view === 'dashboard' && account?.role === 'admin') {
       if (Object.keys(submissionHeatmapCounts).length === 0) loadSubmissionHeatmap();
       refreshRateLimits();
+      refreshAnnouncementCount();
     }
   }, [view, account?.id, account?.role]);
+
+  useEffect(() => {
+    const handleAnnouncementsUpdated = (event) => {
+      if (Array.isArray(event.detail?.announcements)) {
+        setAnnouncementCount(event.detail.announcements.length);
+      } else if (account?.role === 'admin') {
+        refreshAnnouncementCount();
+      }
+    };
+    window.addEventListener(ANNOUNCEMENTS_UPDATED_EVENT, handleAnnouncementsUpdated);
+    return () => window.removeEventListener(ANNOUNCEMENTS_UPDATED_EVENT, handleAnnouncementsUpdated);
+  }, [account?.role]);
 
   useEffect(() => {
     if (!authReady) return undefined;
@@ -1103,6 +1127,7 @@ export function App() {
       refreshMembers(1, memberFilter === 'heatmap' ? 'pending' : memberFilter, memberQuery);
       if (Object.keys(submissionHeatmapCounts).length === 0) loadSubmissionHeatmap();
       refreshRateLimits();
+      refreshAnnouncementCount();
     }
   }
 
@@ -1844,6 +1869,7 @@ export function App() {
           rateLimitCount={rateLimitCount}
           rateLimitBusy={rateLimitBusy}
           clearAllRateLimits={clearAllRateLimits}
+          announcementCount={announcementCount}
           heatmapDayModal={heatmapDayModal}
           closeHeatmapDayModal={closeHeatmapDayModal}
           navigateHeatmapDay={navigateHeatmapDay}

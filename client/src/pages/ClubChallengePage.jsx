@@ -242,19 +242,6 @@ export function ClubChallengePage({
           </h1>
         </div>
         <div className="club-heading-meta">
-          {account && (
-            <div
-              className="club-potion-badge"
-              tabIndex={0}
-              aria-label={`${formatPotionQty(recoveryPotions)} ${Number(recoveryPotions) === 1 ? 'Potion' : 'Potions'}`}
-            >
-              <PotionIcon size={20} />
-              <strong>{formatPotionQty(recoveryPotions)}</strong>
-              <span className="potion-hover-tooltip" role="tooltip">
-                {formatPotionQty(recoveryPotions)} {Number(recoveryPotions) === 1 ? 'Potion' : 'Potions'}
-              </span>
-            </div>
-          )}
           <div className="club-date-badge">
             <IconifyIcon icon="griddy-icons:calendar-date" width={18} height={18} />
             <strong>{formatDmy(club?.dateKey || localDay())}</strong>
@@ -288,17 +275,6 @@ export function ClubChallengePage({
                       <span>LeetCode #{assignedQuestion.id}</span>
                       <span>{assignedQuestion.topic}</span>
                       <span>{assignedQuestion.pattern}</span>
-                      {(isAdmin || isLeader) && (
-                        <button
-                          type="button"
-                          className={`assignment-copy-btn ${copiedAnnouncement ? 'copied' : ''}`}
-                          onClick={handleCopyAnnouncement}
-                          title="Copy Daily Challenge announcement text"
-                          aria-label="Copy Daily Challenge announcement text"
-                        >
-                          <Icon name={copiedAnnouncement ? 'check' : 'copy'} size={13} />
-                        </button>
-                      )}
                     </div>
                     <p className="assignment-prompt">
                       Submit today’s verified solution{' '}
@@ -845,36 +821,53 @@ export function ClubChallengePage({
                         <Icon name="copy" size={13} />
                       </button>
                     )}
-                    <button
-                      type="button"
-                      className="button button-green pick-explainer-head-btn"
-                      onClick={handlePickRandomExplainer}
-                      disabled={!club?.assignment || pickExplainerBusy}
-                      title={
-                        club?.assignment?.explainer
-                          ? "View today's selected explainer share card"
-                          : "Select an explainer for today's question via Randomized Round Robin"
-                      }
-                    >
-                      <IconifyIcon icon="andrsrxn:eye-scan" width={14} height={14} />{' '}
-                      <span>{club?.assignment?.explainer ? 'View Share Card' : 'Pick Explainer'}</span>
-                    </button>
                     {!club?.assignment?.explainer && (
-                      <button
-                        type="button"
-                        className="button button-quiet pick-custom-head-btn"
-                        onClick={openRepickModal}
-                        disabled={!club?.assignment || pickExplainerBusy}
-                        title="Manually select an explainer from the 2nd-year cohort"
-                      >
-                        <Icon name="users" size={13} /> <span>Custom Pick</span>
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          className="button button-green pick-explainer-head-btn"
+                          onClick={handlePickRandomExplainer}
+                          disabled={!club?.assignment || pickExplainerBusy}
+                          title="Select an explainer for today's question via Randomized Round Robin"
+                        >
+                          <IconifyIcon icon="andrsrxn:eye-scan" width={14} height={14} />{' '}
+                          <span>Pick Explainer</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="button button-quiet pick-custom-head-btn"
+                          onClick={openRepickModal}
+                          disabled={!club?.assignment || pickExplainerBusy}
+                          title="Manually select an explainer from the 2nd-year cohort"
+                        >
+                          <Icon name="users" size={13} /> <span>Custom Pick</span>
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>
 
                 {club?.assignment?.explainer && (
-                  <div className="explainer-locked-banner">
+                  <div
+                    className="explainer-locked-banner is-clickable"
+                    role="button"
+                    tabIndex={0}
+                    title="View today's selected explainer share card"
+                    aria-label={`View share card for ${club.assignment.explainer.name}`}
+                    onClick={() => {
+                      if (!pickExplainerBusy && club?.assignment) {
+                        handlePickRandomExplainer();
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        if (!pickExplainerBusy && club?.assignment) {
+                          handlePickRandomExplainer();
+                        }
+                      }
+                    }}
+                  >
                     <div className="explainer-banner-info">
                       <MemberAvatar person={club.assignment.explainer} label="" />
                       <div>
@@ -890,7 +883,10 @@ export function ClubChallengePage({
                     <button
                       type="button"
                       className="button button-quiet repick-banner-btn"
-                      onClick={openRepickModal}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openRepickModal();
+                      }}
                       disabled={pickExplainerBusy}
                       title="Re-pick another explainer and restore current member's turn"
                     >
@@ -1107,10 +1103,29 @@ export function ClubChallengePage({
                 </button>
               </div>
 
-              {leaderboardScope === 'daily' ? (
+              {leaderboardScope === 'daily' ? (() => {
+                const dailyEntries = club?.dailyLeaderboard || [];
+                const userDailyRank = account
+                  ? (() => {
+                      const idx = dailyEntries.findIndex(
+                        (p) =>
+                          (p.userId && p.userId === account.id) ||
+                          (account.githubUsername &&
+                            p.githubUsername?.toLowerCase() === account.githubUsername?.toLowerCase())
+                      );
+                      return idx !== -1 ? idx + 1 : null;
+                    })()
+                  : null;
+                return (
                 <>
-                  <p className="leaderboard-note"></p>
-                  {club?.dailyLeaderboard?.length ? (
+                  <p className="leaderboard-note">
+                    {account && (
+                      <span className="user-rank-highlight" title="Your current daily club rank">
+                        Your rank: <strong>#{userDailyRank ?? '—'}</strong>
+                      </span>
+                    )}
+                  </p>
+                  {dailyEntries.length ? (
                     <>
                       <LeaderboardPodium
                         entries={club.dailyLeaderboard}
@@ -1193,7 +1208,8 @@ export function ClubChallengePage({
                     </div>
                   )}
                 </>
-              ) : (() => {
+                );
+              })() : (() => {
                 const visibleLeaderboard =
                   leaderboardPagination.page === 1 ? leaderboard.slice(3) : leaderboard;
                 const userOverallRank =
