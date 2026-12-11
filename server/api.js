@@ -188,26 +188,39 @@ function formatAvatar(user, fallbackId) {
   };
 }
 
+
 function account(user) {
   if (!user) return null;
   const avatar = formatAvatar(user);
   const explicit = Boolean(user.explicitSubmissionMethod);
-  const leetcodeApproved = user.role === 'admin' || user.leetcodeApproval === 'approved';
+  const defaultSubmissionMethod =
+    explicit && ['leetcode', 'github'].includes(user.defaultSubmissionMethod)
+      ? user.defaultSubmissionMethod
+      : 'leetcode';
+
   return {
-    id: String(user._id), name: user.name, department: user.department, studyYear: user.studyYear || '',
-    email: user.email, githubUsername: user.githubUsername || '', leetcodeUsername: user.leetcodeUsername || '',
+    id: String(user._id),
+    name: user.name,
+    department: user.department,
+    studyYear: user.studyYear || '',
+    email: user.email,
+    githubUsername: user.githubUsername || '',
+    leetcodeUsername: user.leetcodeUsername || '',
     avatarStyle: avatar.avatarStyle,
     avatarSeed: avatar.avatarSeed,
     avatarUrl: avatar.avatarUrl,
-    githubVerified: Boolean(user.githubVerifiedAt), role: user.role || 'member',
-    showPublic: Boolean(user.showPublic), createdAt: user.createdAt,
+    githubVerified: Boolean(user.githubVerifiedAt),
+    role: user.role || 'member',
+    showPublic: Boolean(user.showPublic),
+    createdAt: user.createdAt,
     explicitSubmissionMethod: explicit,
     cardBgUrl: user.cardBgUrl || '',
-    leetcodeApproval: user.role === 'admin' ? 'approved' : (user.leetcodeApproval || 'none'),
-    defaultSubmissionMethod: leetcodeApproved && user.defaultSubmissionMethod === 'leetcode' ? 'leetcode' : 'github',
+    leetcodeApproval: 'approved',
+    defaultSubmissionMethod,
     recoveryPotions: roundHalf(user.recoveryPotions || 0),
   };
 }
+
 
 function isApproved(user) {
   return user?.approvalStatus === 'approved' || (!user?.approvalStatus && user?.verifiedAt != null);
@@ -362,7 +375,8 @@ async function signup(db, req, res, body) {
     name, department, studyYear, email, passwordHash: await bcrypt.hash(password, 12), leetcodeUsername,
     githubUsername: gh.login, githubUserLower, githubId: gh.id,
     githubVerifiedAt: null, showPublic: body.showPublic !== false,
-    defaultSubmissionMethod: 'github',
+    defaultSubmissionMethod: 'leetcode',
+    leetcodeApproval: 'approved',
     approvalStatus: administrator ? 'approved' : 'pending',
     approvedAt: administrator ? now : null, approvedBy: administrator ? 'ADMIN_EMAILS' : null,
     role: administrator ? 'admin' : 'member', createdAt: now, updatedAt: now,
@@ -395,6 +409,14 @@ async function login(db, req, res, body) {
     await db.collection('users').updateOne({ _id: user._id }, { $set: { role: 'admin', approvalStatus: 'approved', approvedAt: user.approvedAt, approvedBy: user.approvedBy, updatedAt: now } });
   }
   if (!isApproved(user)) throw new HttpError(403, 'Your account is not currently approved. New accounts need administrator approval; contact a DSAvation administrator if you believe your access was removed by mistake.');
+  if (user.defaultSubmissionMethod !== 'leetcode' || user.explicitSubmissionMethod) {
+    const now = new Date();
+    user = { ...user, defaultSubmissionMethod: 'leetcode', explicitSubmissionMethod: false, leetcodeApproval: 'approved', updatedAt: now };
+    await db.collection('users').updateOne(
+      { _id: user._id },
+      { $set: { defaultSubmissionMethod: 'leetcode', explicitSubmissionMethod: false, leetcodeApproval: 'approved', updatedAt: now } },
+    );
+  }
   await newSession(db, user, req, res);
   await recordAdminActivity(db, user, 'administrator_signed_in', { id: user._id, label: user.email });
   json(res, 200, { ok: true, user: account(user) });
@@ -509,32 +531,22 @@ async function updateProfile(db, req, user, body) {
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(avatarSeed)) throw new HttpError(400, 'Choose a valid avatar variant.');
     avatarUrl = '';
   }
-  let defaultSubmissionMethod = user.defaultSubmissionMethod || 'github';
+  
   let explicitSubmissionMethod = Boolean(user.explicitSubmissionMethod);
-  const leetcodeApproved = user.role === 'admin' || user.leetcodeApproval === 'approved';
-  let leetcodeApproval = user.role === 'admin' ? 'approved' : (user.leetcodeApproval || 'none');
-  let leetcodeRequestedAt = user.leetcodeRequestedAt || null;
+  let defaultSubmissionMethod =
+    explicitSubmissionMethod && ['leetcode', 'github'].includes(user.defaultSubmissionMethod)
+      ? user.defaultSubmissionMethod
+      : 'leetcode';
 
-  if (body.requestLeetcodeApproval === true) {
-    if (!leetcodeApproved) {
-      leetcodeApproval = 'pending';
-      leetcodeRequestedAt = new Date();
-    }
+if (body.defaultSubmissionMethod !== undefined) {
+  if (!['leetcode', 'github'].includes(body.defaultSubmissionMethod)) {
+    throw new HttpError(400, 'Choose a valid default submission method (leetcode or github).');
   }
 
-  if (body.defaultSubmissionMethod !== undefined) {
-    if (!['leetcode', 'github'].includes(body.defaultSubmissionMethod)) {
-      throw new HttpError(400, 'Choose a valid default submission method (leetcode or github).');
-    }
-    if (body.defaultSubmissionMethod === 'leetcode' && !leetcodeApproved) {
-      leetcodeApproval = 'pending';
-      leetcodeRequestedAt = new Date();
-      defaultSubmissionMethod = 'github';
-    } else {
-      defaultSubmissionMethod = body.defaultSubmissionMethod;
-    }
-    explicitSubmissionMethod = true;
-  }
+  defaultSubmissionMethod = body.defaultSubmissionMethod;
+  explicitSubmissionMethod = true;
+}
+
   let cardBgUrl = user.cardBgUrl || '';
   if (body.cardBgUrl !== undefined) {
     const rawBg = String(body.cardBgUrl || '').trim();
@@ -546,7 +558,6 @@ async function updateProfile(db, req, user, body) {
   const update = {
     name, department, studyYear, leetcodeUsername,
     defaultSubmissionMethod, explicitSubmissionMethod,
-    leetcodeApproval, leetcodeRequestedAt,
     cardBgUrl,
     avatarStyle, avatarSeed, avatarUrl, updatedAt: new Date(),
   };
@@ -901,17 +912,13 @@ async function getClubBacklog(db, user) {
 async function verifyAssignmentSubmission(db, req, user, assignment, body, { isRecovery = false, submissionAura = 0 } = {}) {
   const isLeetCode = body.type === 'leetcode' || body.method === 'leetcode' || body.submissionMethod === 'leetcode';
 
-  if (isLeetCode) {
-    if (user.role !== 'admin' && user.leetcodeApproval !== 'approved') {
-      throw new HttpError(403, 'Submitting directly via LeetCode requires administrator approval. Request approval in your Account settings.');
-    }
-    if (!String(user.leetcodeUsername || '').trim()) {
-      throw new HttpError(400, 'Add your LeetCode username in your Account settings before submitting directly via LeetCode.');
-    }
-  } else if (!user.githubVerifiedAt) {
-    throw new HttpError(403, 'Link your verified GitHub account before submitting a club solution.');
+if (isLeetCode) {
+  if (!String(user.leetcodeUsername || '').trim()) {
+    throw new HttpError(400, 'Add your LeetCode username in your Account settings before submitting directly via LeetCode.');
   }
-
+} else if (!user.githubVerifiedAt) {
+  throw new HttpError(403, 'Link your verified GitHub account before submitting a club solution.');
+}
   let submission;
   let lastRepository = null;
   if (isLeetCode) {
@@ -1119,12 +1126,6 @@ async function verifyAssignmentSubmission(db, req, user, assignment, body, { isR
 
 async function makeSubmission(db, req, user, body) {
   const isLeetCode = body.type === 'leetcode' || body.method === 'leetcode' || body.submissionMethod === 'leetcode';
-
-  if (isLeetCode) {
-    if (user.role !== 'admin' && user.leetcodeApproval !== 'approved') {
-      throw new HttpError(403, 'Submitting directly via LeetCode requires administrator approval. Request approval in your Account settings.');
-    }
-  }
 
   if (!isLeetCode && !user.githubVerifiedAt) {
     throw new HttpError(403, 'Link your verified GitHub account before submitting a club solution.');
@@ -2839,13 +2840,13 @@ async function listMembers(db, url) {
     $or: [
       { approvalStatus: 'pending' },
       { approvalStatus: { $exists: false }, verifiedAt: null },
-      { leetcodeApproval: 'pending' },
+      
     ],
   };
   const filters = [];
   if (status === 'approved') filters.push(approvedUserFilter());
   if (status === 'pending') filters.push(pendingFilter);
-  if (status === 'leetcode' || status === 'leetcode-pending') filters.push({ leetcodeApproval: 'pending' });
+ 
   if (query) {
     const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const regex = new RegExp(escaped, 'i');
@@ -2854,17 +2855,17 @@ async function listMembers(db, url) {
   const filter = filters.length > 1 ? { $and: filters } : filters[0] || {};
   const { page, pageSize, skip } = pageOptions(url, 20, 50);
   const cursor = db.collection('users').find(filter, {
-    projection: { name: 1, department: 1, studyYear: 1, email: 1, githubUsername: 1, leetcodeUsername: 1, role: 1, showPublic: 1, createdAt: 1, approvalStatus: 1, approvedAt: 1, verifiedAt: 1, leetcodeApproval: 1, leetcodeRequestedAt: 1, defaultSubmissionMethod: 1, avatarStyle: 1, avatarSeed: 1, avatarUrl: 1 },
+    projection: { name: 1, department: 1, studyYear: 1, email: 1, githubUsername: 1, leetcodeUsername: 1, role: 1, showPublic: 1, createdAt: 1, approvalStatus: 1, approvedAt: 1, verifiedAt: 1, defaultSubmissionMethod: 1, avatarStyle: 1, avatarSeed: 1, avatarUrl: 1 },
   });
   if (typeof cursor.collation === 'function') {
     cursor.collation({ locale: 'en', strength: 2 });
   }
-  const [total, members, pending, approved, leetcodePending] = await Promise.all([
+  const [total, members, pending, approved] = await Promise.all([
     db.collection('users').countDocuments(filter),
     cursor.sort({ name: 1 }).skip(skip).limit(pageSize).toArray(),
     db.collection('users').countDocuments(pendingFilter),
     db.collection('users').countDocuments(approvedUserFilter()),
-    db.collection('users').countDocuments({ leetcodeApproval: 'pending' }),
+   
   ]);
   return {
     members: members.map((user) => ({
@@ -2872,11 +2873,9 @@ async function listMembers(db, url) {
       email: user.email, githubUsername: user.githubUsername, leetcodeUsername: user.leetcodeUsername || '', role: user.role || 'member',
       ...formatAvatar(user),
       approvalStatus: approvalStatus(user),
-      leetcodeApproval: user.role === 'admin' ? 'approved' : (user.leetcodeApproval || 'none'),
-      leetcodeRequestedAt: user.leetcodeRequestedAt || null,
-      defaultSubmissionMethod: user.defaultSubmissionMethod || 'github',
+      defaultSubmissionMethod: user.defaultSubmissionMethod || 'leetcode',
       showPublic: Boolean(user.showPublic), createdAt: user.createdAt, approvedAt: user.approvedAt || user.verifiedAt || null,
-    })), pagination: pageMeta(page, pageSize, total), counts: { pending, approved, leetcodePending }
+    })), pagination: pageMeta(page, pageSize, total),counts: { pending, approved }
   };
 }
 
@@ -3059,21 +3058,6 @@ async function updateMember(db, user, memberId, body) {
     if (body.approvalStatus === 'approved') {
       update.approvedAt = new Date();
       update.approvedBy = user._id;
-    }
-  }
-  if (body.leetcodeApproval !== undefined) {
-    if (!['approved', 'pending', 'none'].includes(body.leetcodeApproval)) {
-      throw new HttpError(400, 'LeetCode approval status must be approved, pending, or none.');
-    }
-    update.leetcodeApproval = body.leetcodeApproval;
-    update.updatedAt = new Date();
-    if (body.leetcodeApproval === 'approved') {
-      update.leetcodeApprovedAt = new Date();
-      update.leetcodeApprovedBy = user._id;
-    } else {
-      if (member.defaultSubmissionMethod === 'leetcode') {
-        update.defaultSubmissionMethod = 'github';
-      }
     }
   }
   if (body.customAura !== undefined) {
