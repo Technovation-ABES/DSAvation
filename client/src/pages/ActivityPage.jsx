@@ -58,24 +58,37 @@ export function ActivityPage({
               Open club challenge <Icon name="arrow" size={14} />
             </button>
           </div>
-          {clubTrackedCount ? (
-            <div className="question-list">
-              {Object.entries(clubActivity)
-                .sort((a, b) => new Date(b[1]) - new Date(a[1]))
-                .map(([id, solvedAt]) => byId.get(Number(id)) && { question: byId.get(Number(id)), solvedAt })
-                .filter(Boolean)
-                .map(({ question, solvedAt }) => (
-                  <QuestionRow
-                    key={question.id}
-                    question={question}
-                    solved={true}
-                    solvedAt={solvedAt}
-                    locked
-                    onSolve={handleSolve}
-                  />
-                ))}
-            </div>
-          ) : (
+          {clubTrackedCount ? (() => {
+            const trackedItems = Object.entries(clubActivity)
+              .sort((a, b) => new Date(b[1]) - new Date(a[1]))
+              .map(([id, solvedAt]) => byId.get(Number(id)) && { question: byId.get(Number(id)), solvedAt })
+              .filter(Boolean);
+            const midpoint = Math.ceil(trackedItems.length / 2);
+            const leftColumn = trackedItems.slice(0, midpoint);
+            const rightColumn = trackedItems.slice(midpoint);
+            const renderRow = ({ question, solvedAt }) => (
+              <QuestionRow
+                key={question.id}
+                question={question}
+                solved={true}
+                solvedAt={solvedAt}
+                locked
+                onSolve={handleSolve}
+              />
+            );
+            return (
+              <div className="question-columns activity-question-columns">
+                <div className="question-list">
+                  {leftColumn.map(renderRow)}
+                </div>
+                {rightColumn.length > 0 && (
+                  <div className="question-list">
+                    {rightColumn.map(renderRow)}
+                  </div>
+                )}
+              </div>
+            );
+          })() : (
             <div className="empty-panel">
               <span>01</span>
               <h2>Your first Club Challenge starts the record.</h2>

@@ -67,8 +67,24 @@ function PodiumAvatarDeco({ rank }) {
   );
 }
 
+function getDailySolutionLink(person) {
+  const isLeetCode =
+    person.submissionType === 'leetcode' ||
+    String(person.commitUrl || '').includes('leetcode.com');
+  const leetcodeUser = person.leetcodeUsername || '';
+  const targetUrl = isLeetCode
+    ? leetcodeUser
+      ? `https://leetcode.com/u/${encodeURIComponent(leetcodeUser)}/`
+      : person.commitUrl || 'https://leetcode.com'
+    : person.commitUrl ||
+      (person.githubUsername
+        ? `https://github.com/${encodeURIComponent(person.githubUsername)}`
+        : '');
+  return { targetUrl, isLeetCode };
+}
+
 /** Shared Top-3 podium rendered above both the Daily and Overall leaderboards. */
-function LeaderboardPodium({ entries, ariaLabel }) {
+function LeaderboardPodium({ entries, ariaLabel, canOpenSolution = false }) {
   const [openTooltipRank, setOpenTooltipRank] = useState(null);
   if (!entries?.length) return null;
   const slots = [
@@ -85,21 +101,38 @@ function LeaderboardPodium({ entries, ariaLabel }) {
         const { person, rank } = slot;
         const shortName = String(person.name || '').trim().split(' ')[0] || 'Member';
         const tooltipId = `podium-blaze-tooltip-${rank}`;
+        const { targetUrl, isLeetCode } = canOpenSolution
+          ? getDailySolutionLink(person)
+          : { targetUrl: '', isLeetCode: false };
+        const openSolution = () => {
+          if (targetUrl) {
+            window.open(targetUrl, '_blank', 'noopener,noreferrer');
+            return;
+          }
+          setOpenTooltipRank((openRank) => (openRank === rank ? null : rank));
+        };
         return (
           <div
-            className={`podium-slot podium-rank-${rank}${openTooltipRank === rank ? ' is-tooltip-open' : ''}`}
+            className={`podium-slot podium-rank-${rank}${openTooltipRank === rank ? ' is-tooltip-open' : ''}${targetUrl ? ' is-clickable' : ''}`}
             key={`podium-${person.userId || person.name}-${rank}`}
             role="button"
             tabIndex={0}
             aria-label={`${person.name}, rank ${rank}`}
             aria-describedby={tooltipId}
-            onClick={() => setOpenTooltipRank((openRank) => (openRank === rank ? null : rank))}
+            title={
+              targetUrl
+                ? isLeetCode
+                  ? `Open ${person.name}'s LeetCode profile`
+                  : `Open ${person.name}'s verified GitHub commit`
+                : undefined
+            }
+            onClick={openSolution}
             onKeyDown={(event) => {
               if (event.key === 'Escape') {
                 setOpenTooltipRank(null);
               } else if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
-                setOpenTooltipRank((openRank) => (openRank === rank ? null : rank));
+                openSolution();
               }
             }}
             onBlur={() => setOpenTooltipRank(null)}
@@ -209,6 +242,7 @@ export function ClubChallengePage({
   const [recoveryMethod, setRecoveryMethod] = useState('');
   const [backlogPage, setBacklogPage] = useState(1);
   const [backlogOpen, setBacklogOpen] = useState(false);
+  const [questionInfoOpen, setQuestionInfoOpen] = useState(false);
 
   const backlogList = backlogData?.backlog || [];
   const totalBacklogPages = Math.max(1, Math.ceil(backlogList.length / BACKLOG_PAGE_SIZE));
@@ -260,8 +294,26 @@ export function ClubChallengePage({
               </div>
               <div className="qotd-panel-content">
                 <div className="panel-header">
-                  <div>
+                  <div className="qotd-title-row">
                     <h2>{assignedQuestion ? assignedQuestion.title : 'No assignment today'}</h2>
+                    {assignedQuestion && (
+                      <span
+                        className="qotd-info-wrap"
+                        onMouseEnter={() => setQuestionInfoOpen(true)}
+                        onMouseLeave={() => setQuestionInfoOpen(false)}
+                      >
+                        <button
+                          type="button"
+                          className="submission-info qotd-info-btn"
+                          aria-label="Show topic and pattern"
+                          aria-expanded={questionInfoOpen}
+                          title="Show topic and pattern"
+                          onClick={() => setQuestionInfoOpen((open) => !open)}
+                        >
+                          <Icon name="info" size={13} />
+                        </button>
+                      </span>
+                    )}
                   </div>
                   <div className="panel-heading-actions">
                     {assignedQuestion && (
@@ -273,8 +325,12 @@ export function ClubChallengePage({
                   <>
                     <div className="assignment-meta">
                       <span>LeetCode #{assignedQuestion.id}</span>
-                      <span>{assignedQuestion.topic}</span>
-                      <span>{assignedQuestion.pattern}</span>
+                      {questionInfoOpen && (
+                        <>
+                          <span>{assignedQuestion.topic}</span>
+                          <span>{assignedQuestion.pattern}</span>
+                        </>
+                      )}
                     </div>
                     <p className="assignment-prompt">
                       Submit today’s verified solution{' '}
@@ -809,18 +865,6 @@ export function ClubChallengePage({
                     <h2>Today's Explainer</h2>
                   </div>
                   <div className="panel-heading-actions">
-                    {(club?.assignment?.explainer || selectedExplainer) && (
-                      <button
-                        type="button"
-                        className="assignment-copy-btn explainer-copy-head-btn"
-                        onClick={() => openMessageModal('explainer')}
-                        title="Open & copy evening solution breakdown message"
-                        aria-label="Copy evening breakdown message"
-                        style={{ color: '#000000' }}
-                      >
-                        <Icon name="copy" size={13} />
-                      </button>
-                    )}
                     {!club?.assignment?.explainer && (
                       <>
                         <button
@@ -1130,6 +1174,7 @@ export function ClubChallengePage({
                       <LeaderboardPodium
                         entries={club.dailyLeaderboard}
                         ariaLabel="Top three daily performers"
+                        canOpenSolution={isAdmin || isLeader}
                       />
                       <div className="leaderboard-list">
                         {club.dailyLeaderboard.slice(3).map((person, index) => {
@@ -1141,18 +1186,7 @@ export function ClubChallengePage({
                                 timeZone: 'Asia/Kolkata',
                               }) + ' IST'
                             : '';
-                          const isLeetCode =
-                            person.submissionType === 'leetcode' ||
-                            String(person.commitUrl || '').includes('leetcode.com');
-                          const leetcodeUser = person.leetcodeUsername || '';
-                          const targetUrl = isLeetCode
-                            ? leetcodeUser
-                              ? `https://leetcode.com/u/${encodeURIComponent(leetcodeUser)}/`
-                              : person.commitUrl || 'https://leetcode.com'
-                            : person.commitUrl ||
-                              (person.githubUsername
-                                ? `https://github.com/${encodeURIComponent(person.githubUsername)}`
-                                : '');
+                          const { targetUrl, isLeetCode } = getDailySolutionLink(person);
 
                           return (
                             <div
