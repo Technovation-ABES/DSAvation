@@ -6175,6 +6175,11 @@ details[open]>.admin-activity-summary svg {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
+}
+
+.daily-leader-actions .daily-aura-badge {
+  margin-left: 0;
 }
 
 .daily-commit-link {
@@ -6201,6 +6206,10 @@ details[open]>.admin-activity-summary svg {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.explainer-locked-banner.is-clickable {
+  cursor: pointer;
 }
 
 .explainer-banner-info {
@@ -7642,6 +7651,12 @@ details[open]>.admin-activity-summary svg {
     padding: 6px 4px;
     gap: 6px;
     align-items: center;
+  }
+
+  .leader-person span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .leader-person strong {

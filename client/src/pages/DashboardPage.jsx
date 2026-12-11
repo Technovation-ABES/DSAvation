@@ -48,6 +48,7 @@ export function DashboardPage({
   rateLimitCount,
   rateLimitBusy,
   clearAllRateLimits,
+  announcementCount,
   heatmapDayModal,
   closeHeatmapDayModal,
   navigateHeatmapDay,
@@ -564,15 +565,12 @@ export function DashboardPage({
 <section className="panel dashboard-announcement-panel water-glass-card compact-announcement-card">
   <div className="panel-heading">
     <div>
-      <h2>Announcements</h2>
+      <h2>
+        Announcements {announcementCount !== null && <span className="count-badge">{announcementCount}</span>}
+      </h2>
     </div>
 
     <div className="panel-heading-actions">
-      <span className="announcement-admin-label">
-        <IconifyIcon icon="mdi:bullhorn-outline" width={14} height={14} />
-        Admin
-      </span>
-
       <button
         type="button"
         className="button button-primary dashboard-announcement-btn"
