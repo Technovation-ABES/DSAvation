@@ -207,105 +207,62 @@ export function AccountPage({
                   </div>
                 </div>
               </div>
-              <div className="account-submission-pref">
-                <span className="account-pref-label">DEFAULT SUBMISSION METHOD</span>
-                <div className="account-radio-group" role="radiogroup" aria-label="Default submission method">
-                  <label
-                    className={`account-radio-card ${accountSubmissionMethod === 'github' ? 'selected' : ''}`}
-                    onClick={() => setAccountSubmissionMethod('github')}
-                  >
-                    <input
-                      type="radio"
-                      name="defaultSubmissionMethod"
-                      value="github"
-                      checked={accountSubmissionMethod === 'github'}
-                      onChange={() => setAccountSubmissionMethod('github')}
-                      className="account-radio-input"
-                    />
-                    <div className="account-radio-indicator" aria-hidden="true">
-                      <span className="account-radio-dot" />
-                    </div>
-                    <div className="account-radio-icon">
-                      <Icon name="github" size={19} />
-                    </div>
-                    <div className="account-radio-text">
-                      <strong>GitHub Commit</strong>
-                      <span>Submit a commit code or full URL from your personal solutions repo</span>
-                    </div>
-                  </label>
-                  <label
-                    className={`account-radio-card ${accountSubmissionMethod === 'leetcode' ? 'selected' : ''} ${!isLeetcodeApproved ? (account.leetcodeApproval === 'pending' ? 'pending' : 'locked') : ''}`}
-                    onClick={(e) => {
-                      if (!isLeetcodeApproved) {
-                        e.preventDefault();
-                        if (account.leetcodeApproval === 'pending') {
-                          setNotice('Your LeetCode submission access is pending administrator approval.');
-                        } else {
-                          setNotice('LeetCode submission requires administrator approval. Click "Request LeetCode Approval" below.');
-                        }
-                        return;
-                      }
-                      setAccountSubmissionMethod('leetcode');
-                    }}
-                  >
-                    <input
-                      type="radio"
-                      name="defaultSubmissionMethod"
-                      value="leetcode"
-                      disabled={!isLeetcodeApproved}
-                      checked={accountSubmissionMethod === 'leetcode'}
-                      onChange={() => {
-                        if (isLeetcodeApproved) setAccountSubmissionMethod('leetcode');
-                      }}
-                      className="account-radio-input"
-                    />
-                    <div className="account-radio-indicator" aria-hidden="true">
-                      <span className="account-radio-dot" />
-                    </div>
-                    <div className="account-radio-icon">
-                      <IconifyIcon icon="bxl:leetcode" width={20} height={20} />
-                    </div>
-                    <div className="account-radio-text">
-                      <div className="account-radio-title-row">
-                        <strong>LeetCode Direct</strong>
-                        {isLeetcodeApproved ? (
-                          <span className="lc-status-pill approved">
-                            <Icon name="check" size={10} /> Approved
-                          </span>
-                        ) : account.leetcodeApproval === 'pending' ? (
-                          <span className="lc-status-pill pending">Pending Approval</span>
-                        ) : (
-                          <span className="lc-status-pill locked">Requires Approval</span>
-                        )}
-                      </div>
-                      <span>
-                        {isLeetcodeApproved
-                          ? 'Automatically verify your accepted LeetCode submissions for today'
-                          : account.leetcodeApproval === 'pending'
-                          ? 'Your request to use LeetCode submission is waiting for admin approval'
-                          : 'Submit directly via LeetCode once approved by an administrator'}
-                      </span>
-                      {!isLeetcodeApproved && account.leetcodeApproval !== 'pending' && (
-                        <div className="lc-request-action">
-                          <button
-                            type="button"
-                            className="button button-quiet request-lc-btn"
-                            disabled={profileBusy}
-                            onClick={requestLeetcodeApproval}
-                          >
-                            {profileBusy ? 'Requesting…' : 'Request LeetCode Approval'}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </label>
-                </div>
-                {!isLeetcodeApproved && (
-                  <small className="account-pref-hint">
-                    Direct LeetCode submissions require administrator approval. You can submit solutions via GitHub commit anytime.
-                  </small>
-                )}
-              </div>
+              
+<div className="account-submission-pref">
+  <span className="account-pref-label">DEFAULT SUBMISSION METHOD</span>
+
+  <div className="account-radio-group" role="radiogroup" aria-label="Default submission method">
+    <label
+      className={`account-radio-card ${accountSubmissionMethod === 'leetcode' ? 'selected' : ''}`}
+      onClick={() => setAccountSubmissionMethod('leetcode')}
+    >
+      <input
+        type="radio"
+        name="defaultSubmissionMethod"
+        value="leetcode"
+        checked={accountSubmissionMethod === 'leetcode'}
+        onChange={() => setAccountSubmissionMethod('leetcode')}
+        className="account-radio-input"
+      />
+      <div className="account-radio-indicator" aria-hidden="true">
+        <span className="account-radio-dot" />
+      </div>
+      <div className="account-radio-icon">
+        <IconifyIcon icon="bxl:leetcode" width={20} height={20} />
+      </div>
+      <div className="account-radio-text">
+        <strong>LeetCode Direct</strong>
+        <span>Automatically verify your accepted LeetCode submissions for today</span>
+      </div>
+    </label>
+
+    <label
+      className={`account-radio-card ${accountSubmissionMethod === 'github' ? 'selected' : ''}`}
+      onClick={() => setAccountSubmissionMethod('github')}
+    >
+      <input
+        type="radio"
+        name="defaultSubmissionMethod"
+        value="github"
+        checked={accountSubmissionMethod === 'github'}
+        onChange={() => setAccountSubmissionMethod('github')}
+        className="account-radio-input"
+      />
+      <div className="account-radio-indicator" aria-hidden="true">
+        <span className="account-radio-dot" />
+      </div>
+      <div className="account-radio-icon">
+        <Icon name="github" size={19} />
+      </div>
+      <div className="account-radio-text">
+        <strong>GitHub Commit</strong>
+        <span>Submit a commit code or full URL from your personal solutions repo</span>
+      </div>
+    </label>
+  </div>
+</div>
+
+                
               <div className="avatar-picker">
                 <div className="avatar-picker-heading">
                   <MemberAvatar

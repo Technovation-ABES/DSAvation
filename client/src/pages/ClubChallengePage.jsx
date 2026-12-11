@@ -119,13 +119,13 @@ function LeaderboardPodium({ entries, ariaLabel }) {
             <strong className="podium-name">{shortName}</strong>
             <div
               className={`podium-pedestal rank-${rank}`}
-              aria-label={`Rank ${rank}; ${person.points ?? 0} points`}
+              aria-label={`Rank ${rank}; ${person.blaze ?? person.aura ?? 0} points`}
             >
               <span className="podium-rank-number" aria-hidden="true">
                 {rank}
               </span>
               <span className="podium-normal-points">
-                {person.points ?? 0} pts
+                {person.blaze ?? person.aura ?? 0} pts
               </span>
             </div>
             <span className="podium-blaze-tooltip" id={tooltipId} role="tooltip">
@@ -219,7 +219,7 @@ export function ClubChallengePage({
   );
   const canRedeemPotion = Number(recoveryPotions || 0) >= 1;
   const defaultRecoveryMethod =
-    isLeetcodeApproved && account?.defaultSubmissionMethod === 'leetcode' ? 'leetcode' : 'github';
+    isLeetcodeApproved && account?.defaultSubmissionMethod !== 'github' ? 'leetcode' : 'github';
   const activeMethod = recoveryMethod || defaultRecoveryMethod;
 
   const toggleRecoveryDrawer = (itemId) => {
@@ -302,7 +302,7 @@ export function ClubChallengePage({
                     </div>
                     <p className="assignment-prompt">
                       Submit today’s verified solution{' '}
-                      {isLeetcodeApproved && account?.defaultSubmissionMethod === 'leetcode' ? (
+                      {isLeetcodeApproved && account?.defaultSubmissionMethod !== 'github' ? (
                         <>
                           directly via <strong>LeetCode</strong>
                         </>
@@ -362,7 +362,7 @@ export function ClubChallengePage({
                       </div>
                     ) : (
                       <div className="submission-box-wrap">
-                        {!(isLeetcodeApproved && account?.defaultSubmissionMethod === 'leetcode') ? (
+                        {!(isLeetcodeApproved && account?.defaultSubmissionMethod !== 'github') ? (
                           !account.githubVerified ? (
                             <div className="inline-callout">
                               <Icon name="github" size={15} />
@@ -983,7 +983,7 @@ export function ClubChallengePage({
               </section>
             )}
 
-            <section className="panel history-panel">
+            {/* <section className="panel history-panel">
               <div className="panel-heading">
                 <div>
                   <h2>Published days</h2>
@@ -1050,7 +1050,7 @@ export function ClubChallengePage({
               ) : (
                 <div className="soft-empty">No questions have been assigned yet.</div>
               )}
-            </section>
+            </section> */}
           </div>
 
           <aside className="club-side-column">

@@ -559,36 +559,32 @@ export function DashboardPage({
         )}
       </section>
       
+
+
 <section className="panel dashboard-announcement-panel water-glass-card compact-announcement-card">
   <div className="panel-heading">
     <div>
       <h2>Announcements</h2>
     </div>
 
-    <span className="announcement-admin-label">
-      <IconifyIcon icon="mdi:bullhorn-outline" width={14} height={14} />
-      Admin
-    </span>
-  </div>
+    <div className="panel-heading-actions">
+      <span className="announcement-admin-label">
+        <IconifyIcon icon="mdi:bullhorn-outline" width={14} height={14} />
+        Admin
+      </span>
 
-  <div className="dashboard-announcement-content">
-    <div className="dashboard-announcement-copy">
-      <strong>Keep your club members updated.</strong>
-      <p>
-        Share important updates with everyone or a specific audience.
-      </p>
+      <button
+        type="button"
+        className="button button-primary dashboard-announcement-btn"
+        onClick={() => navigate?.('announcements')}
+      >
+        <IconifyIcon icon="mdi:send-outline" width={14} height={14} />
+        <span>Send announcement</span>
+      </button>
     </div>
-
-    <button
-      type="button"
-      className="button button-primary dashboard-announcement-btn"
-      onClick={() => navigate?.('announcements')}
-    >
-      <IconifyIcon icon="mdi:send-outline" width={14} height={14} />
-      <span>Send announcement</span>
-    </button>
   </div>
 </section>
+
 
       <section className="panel dashboard-rate-limits-panel water-glass-card">
         <div className="panel-heading">

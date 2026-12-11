@@ -339,16 +339,16 @@ test('authenticated profile and private-progress APIs validate and persist membe
   assert.equal(update.data.user.studyYear, 'fourth-year');
   assert.equal(update.data.user.avatarStyle, 'micah');
   assert.equal(update.data.user.avatarSeed, 'avatar-account-choice-1');
-  assert.equal(update.data.user.defaultSubmissionMethod, 'github');
+  assert.equal(update.data.user.defaultSubmissionMethod, 'leetcode');
 
   const updateSubmissionMethod = await call(db, '/auth/profile', {
     method: 'PATCH', cookie, body: {
       name: 'A Student Updated', department: 'Information Technology', studyYear: 'fourth-year',
-      defaultSubmissionMethod: 'leetcode',
+      defaultSubmissionMethod: 'github',
     }
   });
   assert.equal(updateSubmissionMethod.response.status, 200);
-  assert.equal(updateSubmissionMethod.data.user.defaultSubmissionMethod, 'leetcode');
+  assert.equal(updateSubmissionMethod.data.user.defaultSubmissionMethod, 'github');
 
   const invalidSubmissionMethod = await call(db, '/auth/profile', {
     method: 'PATCH', cookie, body: {
@@ -1593,9 +1593,8 @@ test('submitting solutions directly via LeetCode verifies titleSlug, statusDispl
   assert.equal(clubToday.data.dailyLeaderboard[0].submissionType, 'leetcode');
 });
 
-test('LeetCode submission requires admin approval: member request, admin approval, rejection, and revocation flow', async () => {
+test('LeetCode submission is enabled by default on login without admin approval', async () => {
   const db = new FakeDatabase();
-  const admin = await seedUser(db, { name: 'Admin LC', email: 'adminlc@abes.ac.in', username: 'admin-lc', role: 'admin' });
   const member = await seedUser(db, {
     name: 'Member LC',
     email: 'memberlc@abes.ac.in',
@@ -1604,6 +1603,11 @@ test('LeetCode submission requires admin approval: member request, admin approva
     leetcodeApproval: 'none',
     leetcodeUsername: 'memberlc_user',
   });
+
+  const meRes = await call(db, '/auth/me', { cookie: member.cookie });
+  assert.equal(meRes.response.status, 200);
+  assert.equal(meRes.data.user.defaultSubmissionMethod, 'leetcode');
+  assert.equal(meRes.data.user.leetcodeApproval, 'approved');
 
   const todayKey = indiaDay();
   const { insertedId: assignmentId } = await db.collection('assignments').insertOne({
@@ -1614,45 +1618,6 @@ test('LeetCode submission requires admin approval: member request, admin approva
     publishedAt: dateAtIndiaNoon(todayKey),
   });
 
-  // 1. Unapproved member submitting via LeetCode is blocked with 403
-  const blocked = await call(db, '/submissions', {
-    method: 'POST',
-    cookie: member.cookie,
-    body: { assignmentId, type: 'leetcode' },
-  });
-  assert.equal(blocked.response.status, 403);
-  assert.match(blocked.data.error, /requires administrator approval/i);
-
-  // 2. Member requests LeetCode approval via /auth/profile
-  const reqProfile = await call(db, '/auth/profile', {
-    method: 'PATCH',
-    cookie: member.cookie,
-    body: { requestLeetcodeApproval: true },
-  });
-  assert.equal(reqProfile.response.status, 200);
-  assert.equal(reqProfile.data.user.leetcodeApproval, 'pending');
-
-  // 3. Admin lists members with status=leetcode
-  const lcList = await call(db, '/admin/members?status=leetcode', { cookie: admin.cookie });
-  assert.equal(lcList.response.status, 200);
-  assert.equal(lcList.data.counts.leetcodePending, 1);
-  assert.equal(lcList.data.members.some((m) => m.id === String(member.user._id)), true);
-
-  // 3b. LeetCode pending request also appears under status=pending tab
-  const pendingTabList = await call(db, '/admin/members?status=pending', { cookie: admin.cookie });
-  assert.equal(pendingTabList.response.status, 200);
-  assert.equal(pendingTabList.data.members.some((m) => m.id === String(member.user._id)), true);
-  assert.equal(pendingTabList.data.counts.pending >= 1, true);
-
-  // 4. Admin approves LeetCode access for member
-  const approveRes = await call(db, `/admin/members/${member.user._id}`, {
-    method: 'PATCH',
-    cookie: admin.cookie,
-    body: { leetcodeApproval: 'approved' },
-  });
-  assert.equal(approveRes.response.status, 200);
-
-  // 5. Member's account reflects approved status and can submit
   const noonEpochSec = Math.floor(dateAtIndiaNoon(todayKey).getTime() / 1000);
   leetcodeRecentPayload = {
     data: {
@@ -1674,16 +1639,6 @@ test('LeetCode submission requires admin approval: member request, admin approva
   });
   assert.equal(submitRes.response.status, 201);
   assert.equal(submitRes.data.submission.status, 'accepted');
-
-  // 6. Admin revoking LeetCode access resets approval
-  const revokeRes = await call(db, `/admin/members/${member.user._id}`, {
-    method: 'PATCH',
-    cookie: admin.cookie,
-    body: { leetcodeApproval: 'none' },
-  });
-  assert.equal(revokeRes.response.status, 200);
-  const updatedMemberDoc = await db.collection('users').findOne({ _id: member.user._id });
-  assert.equal(updatedMemberDoc.leetcodeApproval, 'none');
 });
 
 test('leaderboard reads accepted submissions once for point and aura calculations', async () => {

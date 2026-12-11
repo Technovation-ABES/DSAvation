@@ -207,7 +207,7 @@ export function App() {
   const [profileGithubUsername, setProfileGithubUsername] = useState(() => account?.githubUsername || '');
   const [profileLeetcodeUsername, setProfileLeetcodeUsername] = useState(() => account?.leetcodeUsername || '');
   const [profileCardBgUrl, setProfileCardBgUrl] = useState(() => account?.cardBgUrl || '');
-  const [accountSubmissionMethod, setAccountSubmissionMethod] = useState(() => (account?.explicitSubmissionMethod ? account?.defaultSubmissionMethod : 'github') || 'github');
+  const [accountSubmissionMethod, setAccountSubmissionMethod] = useState(() => account?.defaultSubmissionMethod || 'leetcode');
   const [submissionHelpOpen, setSubmissionHelpOpen] = useState(false);
   const [submissionBusy, setSubmissionBusy] = useState(false);
   const [assignmentDate, setAssignmentDate] = useState(localDay());
@@ -266,13 +266,20 @@ export function App() {
     setAvatarDraftSeed(isCustom ? (customUrl || seed) : seed);
     setAvatarDraftCustomUrl(customUrl || '');
     setAvatarChoices(choices);
-    const isApproved = account.role === 'admin' || account.leetcodeApproval === 'approved';
-    if (account.explicitSubmissionMethod && account.defaultSubmissionMethod && (account.defaultSubmissionMethod !== 'leetcode' || isApproved)) {
-      setAccountSubmissionMethod(account.defaultSubmissionMethod);
-    } else {
-      setAccountSubmissionMethod('github');
-    }
-  }, [account?.id, account?.name, account?.department, account?.studyYear, account?.githubUsername, account?.leetcodeUsername, account?.cardBgUrl, account?.defaultSubmissionMethod, account?.explicitSubmissionMethod, account?.leetcodeApproval, account?.role]);
+    setAccountSubmissionMethod(account.defaultSubmissionMethod || 'leetcode');
+  }, [
+    account?.id,
+    account?.name,
+    account?.department,
+    account?.studyYear,
+    account?.githubUsername,
+    account?.leetcodeUsername,
+    account?.cardBgUrl,
+    account?.defaultSubmissionMethod,
+    account?.avatarStyle,
+    account?.avatarSeed,
+    account?.avatarUrl,
+  ]);
 
   const isProfileDirty = useMemo(() => {
     if (!account) return false;
@@ -282,7 +289,7 @@ export function App() {
     if (profileGithubUsername.trim() !== (account.githubUsername || '').trim()) return true;
     if (profileLeetcodeUsername.trim() !== (account.leetcodeUsername || '').trim()) return true;
     if (profileCardBgUrl.trim() !== (account.cardBgUrl || '').trim()) return true;
-    if (accountSubmissionMethod !== (account.defaultSubmissionMethod || 'github')) return true;
+    if (accountSubmissionMethod !== (account.defaultSubmissionMethod || 'leetcode')) return true;
     if (avatarDraftStyle !== (account.avatarStyle || 'critters')) return true;
     if (avatarDraftStyle === 'custom') {
       const savedCustom = (account.avatarUrl || account.avatarSeed || '').trim();
@@ -1529,7 +1536,7 @@ export function App() {
           studyYear: values.studyYear || profileStudyYear,
           githubUsername: (values.githubUsername || profileGithubUsername).trim(),
           leetcodeUsername: (values.leetcodeUsername || profileLeetcodeUsername).trim(),
-          defaultSubmissionMethod: values.defaultSubmissionMethod || accountSubmissionMethod || 'github',
+          defaultSubmissionMethod: values.defaultSubmissionMethod || accountSubmissionMethod || 'leetcode',
           cardBgUrl: trimmedBg,
           avatarStyle: avatarDraftStyle,
           avatarSeed: avatarDraftStyle === 'custom' ? avatarDraftCustomUrl.trim() : avatarDraftSeed,

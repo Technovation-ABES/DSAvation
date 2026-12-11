@@ -18,7 +18,7 @@ function PointsPage() {
         <div className="points-hero-icon">🔥</div>
 
         <h1>
-          Points, Blaze and Positions
+          Points, Blaze and Potions
         </h1>
 
         <p>
