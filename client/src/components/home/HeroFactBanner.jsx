@@ -51,63 +51,44 @@ const CURATED_FACTS = [
   },
 ];
 
-const ROTATE_MS = 7000;
-
 export const HeroFactBanner = React.memo(function HeroFactBanner({ questions = [] }) {
   const facts = useMemo(() => {
-    const generated = [];
-    if (Array.isArray(questions) && questions.length > 0) {
-      for (let i = 0; i < questions.length; i++) {
-        const q = questions[i];
-        if (!q?.title || !q?.pattern) continue;
-        if (i % 2 === 0) {
-          generated.push({
+    if (!Array.isArray(questions) || questions.length === 0) return CURATED_FACTS;
+
+    return [...questions]
+      .reverse()
+      .filter((question) => question?.title && question?.pattern)
+      .map((question, index) => {
+        if (index % 2 === 0) {
+          return {
             kind: 'Did you know?',
             prefix: '',
-            subject: q.title,
+            subject: question.title,
             middle: ' can be solved using ',
-            highlight: q.pattern,
-            suffix: q.time ? ` (${q.time}).` : '.',
-          });
-        } else if (q.algorithm) {
-          generated.push({
-            kind: 'Quick trick',
-            prefix: '',
-            subject: q.title,
-            middle: ' — ',
-            highlight: q.algorithm,
-            suffix: '.',
-          });
+            highlight: question.pattern,
+            suffix: question.time ? ` (${question.time}).` : '.',
+          };
         }
-      }
-    }
-    if (!generated.length) return CURATED_FACTS;
-    const merged = [CURATED_FACTS[0]];
-    let cIdx = 1;
-    for (let i = 0; i < generated.length; i++) {
-      if (generated[i].subject === 'Valid Anagram') continue;
-      merged.push(generated[i]);
-      if ((i + 1) % 3 === 0) {
-        merged.push(CURATED_FACTS[cIdx % CURATED_FACTS.length]);
-        cIdx++;
-      }
-    }
-    return merged;
+
+        return {
+          kind: 'Quick trick',
+          prefix: '',
+          subject: question.title,
+          middle: ' — ',
+          highlight: question.algorithm || question.pattern,
+          suffix: '.',
+        };
+      });
   }, [questions]);
 
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
 
   const safeIndex = facts.length ? index % facts.length : 0;
   const current = facts[safeIndex] || CURATED_FACTS[0];
 
   useEffect(() => {
-    if (paused || facts.length <= 1) return undefined;
-    const timer = window.setInterval(() => {
-      setIndex((prev) => (prev + 1) % facts.length);
-    }, ROTATE_MS);
-    return () => window.clearInterval(timer);
-  }, [paused, facts.length]);
+    setIndex(0);
+  }, [facts]);
 
   const handleNext = () => {
     if (facts.length <= 1) return;
@@ -117,8 +98,6 @@ export const HeroFactBanner = React.memo(function HeroFactBanner({ questions = [
   return (
     <div
       className="hero-fact-line"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
       onClick={handleNext}
       role="button"
       tabIndex={0}

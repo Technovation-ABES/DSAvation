@@ -1986,6 +1986,18 @@ p {
   letter-spacing: 0.8px;
 }
 
+.qotd-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qotd-info-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
 .qotd-panel .submission-info {
   width: 20px;
   height: 20px;
@@ -2786,6 +2798,16 @@ p {
   gap: 22px;
 }
 
+.activity-question-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.activity-question-columns .question-card {
+  content-visibility: visible;
+  contain: none;
+}
+
 .question-list {
   display: flex;
   flex-direction: column;
@@ -2803,8 +2825,18 @@ p {
     gap: 16px;
   }
 
+  .activity-question-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .question-list {
     width: 100%;
+  }
+}
+
+@media (max-width: 700px) {
+  .activity-question-columns {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
