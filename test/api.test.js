@@ -220,6 +220,8 @@ before(() => {
       leetcodeFetchCount += 1;
       const bodyStr = String(init?.body || '');
       if (bodyStr.includes('recentSubmissionList')) {
+        if (leetcodeRecentPayload instanceof Error) throw leetcodeRecentPayload;
+        if (leetcodeRecentPayload instanceof Response) return leetcodeRecentPayload;
         return new Response(JSON.stringify(leetcodeRecentPayload || { data: { recentSubmissionList: [] } }), { status: 200 });
       }
       return new Response(JSON.stringify(leetcodePayload || { data: { matchedUser: null } }), { status: 200 });
@@ -1504,7 +1506,8 @@ test('submitting solutions directly via LeetCode verifies titleSlug, statusDispl
     body: { assignmentId, type: 'leetcode' },
   });
   assert.equal(failEmpty.response.status, 400);
-  assert.match(failEmpty.data.error, /no accepted submission found/i);
+  assert.match(failEmpty.data.error, /no public recent submissions for @lcmember_lc/i);
+  assert.match(failEmpty.data.error, /display my submission history/i);
 
   // 2. When LeetCode returns Wrong Answer today
   const noonEpochSec = Math.floor(dateAtIndiaNoon(todayKey).getTime() / 1000);
@@ -1591,6 +1594,89 @@ test('submitting solutions directly via LeetCode verifies titleSlug, statusDispl
   assert.equal(clubToday.data.dailyLeaderboard.length, 1);
   assert.equal(clubToday.data.dailyLeaderboard[0].name, 'LC Member');
   assert.equal(clubToday.data.dailyLeaderboard[0].submissionType, 'leetcode');
+});
+
+test('LeetCode verification distinguishes empty public history from upstream failures and allows a fresh retry', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-12T17:37:12Z') });
+  const db = new FakeDatabase();
+  const member = await seedUser(db, {
+    name: 'LC Member', email: 'lc-history@abes.ac.in', username: 'lc-history-gh', leetcodeUsername: 'lc-history-user',
+  });
+  const { insertedId: assignmentId } = await db.collection('assignments').insertOne({
+    dateKey: '2026-12-12', questionId: 1004,
+  });
+  const submit = () => call(db, '/submissions', {
+    method: 'POST', cookie: member.cookie, body: { assignmentId, type: 'leetcode' },
+  });
+  const accepted = {
+    title: 'Max Consecutive Ones III', titleSlug: 'max-consecutive-ones-iii',
+    timestamp: String(Date.parse('2026-12-11T18:30:00Z') / 1000), statusDisplay: 'Accepted', lang: 'cpp',
+  };
+
+  // The incident response had an empty list and no GraphQL errors.
+  leetcodeRecentPayload = { data: { recentSubmissionList: [] } };
+  const empty = await submit();
+  assert.equal(empty.response.status, 400);
+  assert.match(empty.data.error, /no public recent submissions for @lc-history-user.*display my submission history/i);
+
+  const failures = [
+    [{ data: { recentSubmissionList: [] }, errors: [{ message: 'Upstream timeout' }] }, 502],
+    [{ data: { recentSubmissionList: [accepted] }, errors: [{ message: 'Partial response' }] }, 502],
+    [{ data: { recentSubmissionList: null } }, 502],
+    [new Response('<html>Unexpected response</html>'), 502],
+    [new Response(null, { status: 429 }), 503],
+    [new Response(null, { status: 500 }), 502],
+    [new Error('Network timeout'), 502],
+  ];
+  for (const [payload, status] of failures) {
+    leetcodeRecentPayload = payload;
+    const failure = await submit();
+    assert.equal(failure.response.status, status);
+    assert.match(failure.data.error, /leetcode.*try again/i);
+    assert.doesNotMatch(failure.data.error, /no (accepted|public recent) submission/i);
+    if (status === 503) assert.match(failure.data.error, /rate limiting/i);
+  }
+  assert.equal(await db.collection('submissions').countDocuments({}), 0);
+
+  leetcodeRecentPayload = { data: { recentSubmissionList: [accepted] } };
+  const success = await submit();
+  assert.equal(success.response.status, 201);
+  assert.equal(success.data.submission.questionId, 1004);
+  assert.equal(success.data.submission.points, 1);
+  assert.equal(success.data.submission.commitUrl, 'https://leetcode.com/problems/max-consecutive-ones-iii/');
+  const stored = await db.collection('submissions').findOne({ assignmentId });
+  assert.equal(stored.commitDate.toISOString(), '2026-12-11T18:30:00.000Z');
+});
+
+test('LeetCode daily verification accepts only the assigned question within the IST day', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-12T18:29:59Z') });
+  const db = new FakeDatabase();
+  const member = await seedUser(db, {
+    name: 'LC Boundary', email: 'lc-boundary@abes.ac.in', username: 'lc-boundary-gh', leetcodeUsername: 'lc-boundary-user',
+  });
+  const { insertedId: assignmentId } = await db.collection('assignments').insertOne({
+    dateKey: '2026-12-12', questionId: 1004,
+  });
+  const submit = () => call(db, '/submissions', {
+    method: 'POST', cookie: member.cookie, body: { assignmentId, type: 'leetcode' },
+  });
+  const acceptedAt = (utc) => ({
+    title: 'Max Consecutive Ones III', titleSlug: 'max-consecutive-ones-iii',
+    timestamp: String(Date.parse(utc) / 1000), statusDisplay: 'Accepted', lang: 'cpp',
+  });
+
+  leetcodeRecentPayload = { data: { recentSubmissionList: [
+    acceptedAt('2026-12-12T18:30:00Z'),
+    acceptedAt('2026-12-11T18:29:59Z'),
+    { ...acceptedAt('2026-12-12T12:00:00Z'), title: 'Max Consecutive Ones II', titleSlug: 'max-consecutive-ones-ii' },
+  ] } };
+  assert.equal((await submit()).response.status, 400);
+  assert.equal(await db.collection('submissions').countDocuments({}), 0);
+
+  leetcodeRecentPayload.data.recentSubmissionList.push(acceptedAt('2026-12-12T18:29:59Z'));
+  assert.equal((await submit()).response.status, 201);
+  const stored = await db.collection('submissions').findOne({ assignmentId });
+  assert.equal(stored.commitDate.toISOString(), '2026-12-12T18:29:59.000Z');
 });
 
 test('LeetCode submission is enabled by default on login without admin approval', async () => {

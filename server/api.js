@@ -955,13 +955,19 @@ if (isLeetCode) {
     }
     if (!response.ok) {
       console.warn(`[LeetCode API Error] HTTP ${response.status} for @${leetcodeUser}`);
+      if (response.status === 429) {
+        throw new HttpError(503, 'LeetCode is temporarily rate limiting verification requests. Please wait a few moments and try again.');
+      }
       throw new HttpError(502, 'LeetCode public API returned an error. Please try again.');
     }
     const payload = await response.json().catch(() => ({}));
     const submissionList = payload?.data?.recentSubmissionList;
-    if (!Array.isArray(submissionList)) {
-      console.warn(`[LeetCode API Warning] No recentSubmissionList in response for @${leetcodeUser}`);
-      throw new HttpError(502, 'Could not retrieve recent submissions from LeetCode. Verify your LeetCode username and try again.');
+    if (payload?.errors?.length || !Array.isArray(submissionList)) {
+      console.warn(`[LeetCode API Warning] Could not retrieve recent submissions for @${leetcodeUser}`, payload?.errors?.[0]?.message || '');
+      throw new HttpError(502, 'LeetCode could not provide recent submissions for verification. Please try again in a few moments.');
+    }
+    if (submissionList.length === 0) {
+      throw new HttpError(400, `LeetCode returned no public recent submissions for @${leetcodeUser}. Check your LeetCode username in DSAvation and make sure “Display my submission history” is enabled in LeetCode’s privacy settings, then try again.`);
     }
 
     const assignedQuestion = questionById.get(Number(assignment.questionId));
