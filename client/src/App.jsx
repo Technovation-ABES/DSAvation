@@ -1054,13 +1054,10 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!authReady || isAdmin) return;
-    if (view !== 'dashboard' && view !== 'credits') return;
+    if (!authReady || view !== 'dashboard' || isAdmin) return;
     window.history.replaceState({}, '', '/');
     setView('general');
-    if (account && view === 'dashboard') {
-      setNotice('The member dashboard is available to administrators only.');
-    }
+    if (account) setNotice('The member dashboard is available to administrators only.');
   }, [authReady, view, isAdmin]);
 
   useEffect(() => {
@@ -1961,7 +1958,7 @@ export function App() {
           />
         )}
         {view === "points" && <PointsPage />}
-        {view === "credits" && isAdmin && <CreditsPage />}
+        {view === "credits" && <CreditsPage />}
       <ExplainerModal
         explainerModalOpen={explainerModalOpen}
         selectedExplainer={selectedExplainer}
