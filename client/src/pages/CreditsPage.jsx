@@ -91,6 +91,15 @@ export default function CreditsPage() {
     setTilt({ rx: 0, ry: 0, gx: 50, gy: 35 });
   };
 
+  const handleGlassMove = (event) => {
+    const el = event.currentTarget;
+    const rect = el.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
+    el.style.setProperty('--glass-x', `${x.toFixed(1)}%`);
+    el.style.setProperty('--glass-y', `${y.toFixed(1)}%`);
+  };
+
   const selectAdjacent = (dir) => {
     const nextIdx = (selectedIndex + dir + CREDITS_CREATORS.length) % CREDITS_CREATORS.length;
     openCreator(CREDITS_CREATORS[nextIdx].id);
@@ -137,6 +146,7 @@ export default function CreditsPage() {
                       src={creator.figureImage}
                       alt={`${creator.fullName} vinyl action figure`}
                       className="credits-figure-img"
+                      style={{ transform: `translateX(${creator.footShift || '0%'})` }}
                       loading="eager"
                     />
                   </div>
@@ -162,91 +172,85 @@ export default function CreditsPage() {
             aria-hidden={!isDetail}
           >
             <div className="credits-detail-layout" key={activeCreator.id}>
-              {/* Left: Focused Action Figure on Interactive Stand */}
-              <div
-                className={`credits-inspect-stage ${isDragging ? 'is-dragging' : ''}`}
-                onPointerDown={handleStagePointerDown}
-                onPointerMove={handleStagePointerMove}
-                onPointerUp={handleStagePointerUp}
-                onPointerLeave={handleStagePointerLeave}
-                style={{ '--figure-accent': activeCreator.accent }}
-              >
-                <div
-                  className="credits-inspect-spotlight"
-                  style={{
-                    background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.26), transparent 62%)`,
-                  }}
-                />
-
-                <div
-                  className="credits-inspect-rig"
-                  style={{
-                    transform: `perspective(950px) rotateY(${tilt.ry}deg) rotateX(${tilt.rx}deg)`,
-                  }}
-                >
-                  <img
-                    src={activeCreator.figureImage}
-                    alt={`${activeCreator.fullName} action figure`}
-                    className="credits-inspect-img"
-                    draggable={false}
-                  />
-                </div>
-
-                <div className="credits-pedestal credits-pedestal-lg">
-                  <div className="credits-pedestal-beam" />
-                  <div className="credits-pedestal-top" />
-                  <div className="credits-pedestal-body">
-                    <span className="credits-pedestal-name">{activeCreator.standName}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right: Internally Scrollable Collector Portrait + DSAvation Receipt Card */}
               <div className="credits-detail-scroll">
                 <div className="credits-detail-panels">
-                  {/* Non-Circular Collector Portrait Card */}
-                  <div className="credits-portrait-card">
+                  {/* Panel 1: Action Figure inside Matching Liquid Glass Display Case */}
+                  <div
+                    className={`credits-inspect-stage credits-glass-surface ${isDragging ? 'is-dragging' : ''}`}
+                    onPointerDown={handleStagePointerDown}
+                    onPointerMove={(event) => {
+                      handleStagePointerMove(event);
+                      handleGlassMove(event);
+                    }}
+                    onPointerUp={handleStagePointerUp}
+                    onPointerLeave={handleStagePointerLeave}
+                    style={{ '--figure-accent': activeCreator.accent }}
+                  >
+                    <div
+                      className="credits-inspect-spotlight"
+                      style={{
+                        background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, color-mix(in srgb, var(--figure-accent, #38bdf8) 38%, rgba(255,255,255,0.22)), transparent 65%)`,
+                      }}
+                    />
+
+                    <div
+                      className="credits-inspect-rig"
+                      style={{
+                        transform: `perspective(950px) rotateY(${tilt.ry}deg) rotateX(${tilt.rx}deg)`,
+                      }}
+                    >
+                      <img
+                        src={activeCreator.figureImage}
+                        alt={`${activeCreator.fullName} action figure`}
+                        className="credits-inspect-img"
+                        style={{ transform: `translateX(${activeCreator.footShift || '0%'})` }}
+                        draggable={false}
+                      />
+                    </div>
+
+                    <div className="credits-pedestal credits-pedestal-lg">
+                      <div className="credits-pedestal-beam" />
+                      <div className="credits-pedestal-top" />
+                      <div className="credits-pedestal-body">
+                        <span className="credits-pedestal-name">{activeCreator.standName}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Panel 2: Non-Circular Liquid Glass Portrait Card */}
+                  <div
+                    className="credits-portrait-card credits-glass-surface"
+                    onPointerMove={handleGlassMove}
+                  >
                     <div className="credits-portrait-frame">
                       <img
                         src={activeCreator.portraitImage}
                         alt={`${activeCreator.fullName} studio portrait`}
                         className="credits-portrait-img"
+                        style={{ objectPosition: activeCreator.portraitPos || 'center 28%' }}
                       />
-                      <span className="credits-portrait-badge">
-                        REAL PHOTO · #{activeCreator.edition}
-                      </span>
                     </div>
 
                     <div className="credits-portrait-meta">
-                      <span className="credits-portrait-role">{activeCreator.role}</span>
                       <h2>{activeCreator.fullName}</h2>
+                      <span className="credits-portrait-role">{activeCreator.role}</span>
                       <p>{activeCreator.tagline}</p>
-                      <div className="credits-prop-pill">
-                        <IconifyIcon icon="mdi:sparkles" width={14} height={14} />
-                        <span>Prop: {activeCreator.propLabel}</span>
-                      </div>
                     </div>
                   </div>
 
-                  {/* Receipt Card */}
-                  <div className="credits-receipt-card">
+                  {/* Panel 3: Clean Liquid Glass Receipt Card */}
+                  <div
+                    className="credits-receipt-card credits-glass-surface"
+                    onPointerMove={handleGlassMove}
+                  >
                     <div className="credits-receipt-head">
                       <div>
                         <span className="credits-receipt-brand">DSAVATION°</span>
                         <span className="credits-receipt-sub">
-                          CORE SERIES · {activeCreator.serial}
+                          {activeCreator.serial}
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        tabIndex={isDetail ? 0 : -1}
-                        className="credits-receipt-close"
-                        onClick={() => setSelectedId(null)}
-                        aria-label="Close detail view"
-                        title="Back to lineup"
-                      >
-                        <IconifyIcon icon="mdi:close" width={16} height={16} />
-                      </button>
+                      <span className="credits-receipt-edition">#{activeCreator.edition}</span>
                     </div>
 
                     <div className="credits-receipt-divider" />
@@ -266,11 +270,7 @@ export default function CreditsPage() {
                     <div className="credits-receipt-summary">
                       <div>
                         <span>COLLECTIBLE PROP</span>
-                        <strong>{activeCreator.propLabel.toUpperCase()}</strong>
-                      </div>
-                      <div className="credits-receipt-total">
-                        <span>IMPACT</span>
-                        <strong>100%</strong>
+                        <strong>{activeCreator.propLabel}</strong>
                       </div>
                     </div>
 
@@ -282,9 +282,9 @@ export default function CreditsPage() {
                         tabIndex={isDetail ? 0 : -1}
                         className="credits-social-btn"
                       >
-                        <IconifyIcon icon="mdi:github" width={17} height={17} />
+                        <IconifyIcon icon="mdi:github" width={16} height={16} />
                         <span>GITHUB</span>
-                        <IconifyIcon icon="mdi:arrow-top-right" width={14} height={14} />
+                        <IconifyIcon icon="mdi:arrow-top-right" width={13} height={13} />
                       </a>
                       <a
                         href={activeCreator.linkedinUrl}
@@ -293,15 +293,14 @@ export default function CreditsPage() {
                         tabIndex={isDetail ? 0 : -1}
                         className="credits-social-btn is-primary"
                       >
-                        <IconifyIcon icon="mdi:linkedin" width={17} height={17} />
+                        <IconifyIcon icon="mdi:linkedin" width={16} height={16} />
                         <span>LINKEDIN</span>
-                        <IconifyIcon icon="mdi:arrow-top-right" width={14} height={14} />
+                        <IconifyIcon icon="mdi:arrow-top-right" width={13} height={13} />
                       </a>
                     </div>
 
                     <div className="credits-receipt-barcode" aria-hidden="true">
                       <div className="credits-barcode-bars" />
-                      <span>THANK YOU FOR BUILDING DSAVATION.</span>
                     </div>
                   </div>
                 </div>
@@ -339,24 +338,28 @@ export default function CreditsPage() {
           </div>
 
           <div className={`credits-switcher-strip ${isDetail ? 'is-visible' : 'is-hidden'}`} aria-label="Switch creator">
-            {CREDITS_CREATORS.map((creator) => (
-              <button
-                key={creator.id}
-                type="button"
-                tabIndex={isDetail ? 0 : -1}
-                className={`credits-switch-pill ${
-                  creator.id === activeCreator.id ? 'active' : ''
-                }`}
-                onClick={() => openCreator(creator.id)}
-              >
-                <img
-                  src={creator.portraitImage}
-                  alt=""
-                  className="credits-switch-thumb"
-                />
-                <span>{creator.standName}</span>
-              </button>
-            ))}
+            {CREDITS_CREATORS.map((creator) => {
+              const isSelected = creator.id === activeCreator.id;
+              return (
+                <button
+                  key={creator.id}
+                  type="button"
+                  tabIndex={isDetail ? 0 : -1}
+                  className={`credits-switch-pill ${isSelected ? 'active' : ''}`}
+                  onClick={() => openCreator(creator.id)}
+                  aria-label={creator.fullName}
+                  title={creator.fullName}
+                >
+                  <img
+                    src={creator.portraitImage}
+                    alt=""
+                    className="credits-switch-thumb"
+                    style={{ objectPosition: creator.portraitPos || 'center 26%' }}
+                  />
+                  <span className="credits-switch-name">{creator.standName}</span>
+                </button>
+              );
+            })}
           </div>
 
           <button
