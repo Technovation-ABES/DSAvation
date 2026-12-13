@@ -11591,10 +11591,6 @@ details[open]>.admin-activity-summary svg {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .member-directory-card.has-custom-bg .member-card-content-layer {
-    padding: 13px;
-  }
-
   .directory-avatar {
     width: 56px;
     height: 56px;
