@@ -2,7 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { ObjectId } from 'mongodb';
 import curriculum from './data/questions.json' with { type: 'json' };
-import { getDatabase } from './db.js';
+import { getDatabase, withTransaction } from './db.js';
 import { sendPasswordResetEmail, verifyEmailConfig } from './email.js';
 
 const TZ = 'Asia/Kolkata';
@@ -271,13 +271,13 @@ function pageMeta(page, pageSize, total) {
   return { page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
 }
 
-async function recordAdminActivity(db, user, action, target = {}, details = {}) {
+async function recordAdminActivity(db, user, action, target = {}, details = {}, session) {
   if (!['admin', 'lead'].includes(user?.role)) return;
   await db.collection('adminActivity').insertOne({
     actorId: user._id, actorName: user.name, actorRole: user.role,
     action, targetId: target.id ? String(target.id) : '', targetLabel: String(target.label || '').slice(0, 160),
     details, createdAt: new Date(),
-  });
+  }, { session });
 }
 
 async function newSession(db, user, req, res) {
@@ -792,8 +792,8 @@ export async function computeAuraByUser(db, userIds = null, acceptedSubmissions 
   return auraByUser;
 }
 
-async function getTodayAssignment(db) {
-  return db.collection('assignments').findOne({ dateKey: dayKey() });
+async function getTodayAssignment(db, session) {
+  return db.collection('assignments').findOne({ dateKey: dayKey() }, { session });
 }
 
 async function getClubToday(db) {
@@ -1708,11 +1708,11 @@ async function updateAssignment(db, user, assignmentId, body) {
   return { id: String(id), dateKey: assignment.dateKey, questionId, invalidatedSubmissions: affected.modifiedCount };
 }
 
-async function deleteAssignment(db, user, assignmentId) {
+async function deleteAssignment(db, user, assignmentId, session) {
   requireRole(user, 'lead', 'admin');
   if (!ObjectId.isValid(assignmentId)) throw new HttpError(404, 'Assignment not found.');
   const id = new ObjectId(assignmentId);
-  const assignment = await db.collection('assignments').findOne({ _id: id });
+  const assignment = await db.collection('assignments').findOne({ _id: id }, { session });
   if (!assignment) throw new HttpError(404, 'Assignment not found.');
   if (assignment.dateKey < dayKey() && user.role !== 'admin') {
     throw new HttpError(400, 'Only today’s or upcoming assignments can be deleted.');
@@ -1721,29 +1721,31 @@ async function deleteAssignment(db, user, assignmentId) {
     const prevId = String(assignment.explainerUserId);
     const wasCredit = assignment.explainerCycleCreditGranted !== undefined ? Boolean(assignment.explainerCycleCreditGranted) : true;
     if (wasCredit) {
-      const cycleDoc = await db.collection('explainerCycle').findOne({ _id: 'current' });
+      const cycleDoc = await db.collection('explainerCycle').findOne({ _id: 'current' }, { session });
       if (cycleDoc && Array.isArray(cycleDoc.primaryCompletedIds)) {
         const updatedIds = cycleDoc.primaryCompletedIds.filter((cid) => String(cid) !== prevId);
         await db.collection('explainerCycle').updateOne(
           { _id: 'current' },
-          { $set: { primaryCompletedIds: updatedIds, updatedAt: new Date() } }
+          { $set: { primaryCompletedIds: updatedIds, updatedAt: new Date() } }, { session }
         );
       }
     }
   }
-  await db.collection('assignments').deleteOne({ _id: id });
+  await db.collection('assignments').deleteOne({ _id: id }, { session });
+  await replaceExplainerAnnouncement(db, assignment, null, session);
   await db.collection('assignment_suppressions').updateOne(
     { dateKey: assignment.dateKey },
     { $set: { dateKey: assignment.dateKey, deletedAt: new Date(), deletedBy: user._id } },
-    { upsert: true }
+    { upsert: true, session }
   );
-  const affected = await db.collection('submissions').deleteMany({ assignmentId: id });
+  const affected = await db.collection('submissions').deleteMany({ assignmentId: id }, { session });
   await recordAdminActivity(
     db,
     user,
     'assignment_deleted',
     { id, label: `${assignment.dateKey} · LC ${assignment.questionId}` },
-    { questionId: assignment.questionId, dateKey: assignment.dateKey, deletedSubmissions: affected.deletedCount }
+    { questionId: assignment.questionId, dateKey: assignment.dateKey, deletedSubmissions: affected.deletedCount },
+    session
   );
   return { ok: true, deleted: true, id: String(id), dateKey: assignment.dateKey, questionId: assignment.questionId };
 }
@@ -2374,12 +2376,12 @@ async function getTodaySubmissions(db, req, user, url) {
   };
 }
 
-async function getOrCreateExplainerCycle(db, currentAssignmentId = null) {
-  let cycle = await db.collection('explainerCycle').findOne({ _id: 'current' });
+async function loadExplainerCycle(db, currentAssignmentId = null, session) {
+  let cycle = await db.collection('explainerCycle').findOne({ _id: 'current' }, { session });
 
   const cohort = await db.collection('users').find(
     approvedUserFilter({ studyYear: 'second-year' }),
-    { projection: { _id: 1, name: 1, email: 1, department: 1, studyYear: 1, githubUsername: 1, leetcodeUsername: 1, avatarStyle: 1, avatarSeed: 1, avatarUrl: 1 } }
+    { session, projection: { _id: 1, name: 1, email: 1, department: 1, studyYear: 1, githubUsername: 1, leetcodeUsername: 1, avatarStyle: 1, avatarSeed: 1, avatarUrl: 1 } }
   ).sort({ name: 1 }).toArray();
 
   const cohortIdSet = new Set(cohort.map((u) => String(u._id)));
@@ -2388,7 +2390,7 @@ async function getOrCreateExplainerCycle(db, currentAssignmentId = null) {
     // Safe initialization from past assignments for previously selected explainers:
     const pastAssignments = await db.collection('assignments').find(
       { ...(currentAssignmentId ? { _id: { $ne: currentAssignmentId } } : {}), explainerUserId: { $exists: true, $ne: null } },
-      { projection: { explainerUserId: 1 } }
+      { session, projection: { explainerUserId: 1 } }
     ).toArray();
 
     const pastExplainerIds = [];
@@ -2405,7 +2407,7 @@ async function getOrCreateExplainerCycle(db, currentAssignmentId = null) {
     if (currentAssignmentId) {
       const todayAssignment = await db.collection('assignments').findOne(
         { _id: currentAssignmentId },
-        { projection: { explainerUserId: 1 } }
+        { session, projection: { explainerUserId: 1 } }
       );
       if (todayAssignment?.explainerUserId) {
         const todayId = String(todayAssignment.explainerUserId);
@@ -2423,7 +2425,6 @@ async function getOrCreateExplainerCycle(db, currentAssignmentId = null) {
       lastExplainerId: pastExplainerIds.length > 0 ? pastExplainerIds[pastExplainerIds.length - 1] : null,
       updatedAt: new Date(),
     };
-    await db.collection('explainerCycle').insertOne(cycle);
   } else {
     if (!Array.isArray(cycle.primaryCompletedIds)) {
       cycle.primaryCompletedIds = [];
@@ -2432,7 +2433,7 @@ async function getOrCreateExplainerCycle(db, currentAssignmentId = null) {
     }
   }
 
-  return { cycle, cohort, cohortIdSet };
+  return { cycle, cohort };
 }
 
 function selectFromUnpickedWithPriority(pool, submissions = []) {
@@ -2462,9 +2463,115 @@ function selectFromUnpickedWithPriority(pool, submissions = []) {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-async function pickTodayExplainer(db, user, body = {}) {
-  requireRole(user, 'admin');
+function announcementAudiences(user) {
+  const recipientId = String(user._id);
+  return [
+    { audience: 'everyone' },
+    { audience: 'individual', recipientId },
+    { audience: 'selected', recipientIds: recipientId },
+  ];
+}
+
+function systemAnnouncement(systemKind, assignment, recipientId, title, message, createdAt = new Date()) {
+  return { systemKind, assignmentId: assignment._id, audience: 'individual', recipientId, title, message, createdAt };
+}
+
+async function replaceExplainerAnnouncement(db, assignment, recipientId, session) {
+  const announcements = db.collection('announcements');
+  const filter = { systemKind: 'explainer-selection', assignmentId: assignment._id };
+  const previous = await announcements.findOne(filter, { session, projection: { _id: 1 } });
+  if (previous) {
+    await announcements.deleteOne({ ...filter, _id: previous._id }, { session });
+    await db.collection('hiddenAnnouncements').deleteMany({ announcementId: String(previous._id) }, { session });
+  }
+  if (recipientId) {
+    const question = questionById.get(Number(assignment.questionId));
+    await announcements.insertOne(systemAnnouncement(
+      'explainer-selection', assignment, recipientId,
+      "You're today's explainer!",
+      `You've been selected to explain today's challenge: ${question?.title || 'LeetCode problem'} (LC #${assignment.questionId}). Be ready with your solution, approach and complexity analysis.`
+    ), { session });
+  }
+}
+
+// Called by a future scheduler. The assignment marker survives announcement deletion.
+export async function generatePendingChallengeReminders(db, now = new Date()) {
+  const dateKey = dayKey(now);
+  if (now < new Date(`${dateKey}T23:00:00+05:30`)) return 0;
+  const { nextMidnight: expiresAt } = getNextMidnightIST(now);
+  return withTransaction(db, async (session) => {
+    const assignments = db.collection('assignments');
+    const assignment = await assignments.findOne({ dateKey }, { session });
+    if (!assignment || assignment.pendingReminderCreatedAt) return 0;
+    const attempts = await db.collection('submissions').find({
+      assignmentId: { $in: [assignment._id, String(assignment._id)] },
+      status: { $ne: 'invalidated' },
+    }, { session, projection: { userId: 1 } }).toArray();
+    const attemptedIds = new Set(attempts.map((item) => String(item.userId)));
+    const members = await db.collection('users').find(approvedUserFilter(), {
+      session, projection: { githubVerifiedAt: 1, leetcodeUsername: 1, leetcodeApproval: 1, role: 1 },
+    }).toArray();
+    const reminders = members.filter((member) => !attemptedIds.has(String(member._id)) && (
+      member.githubVerifiedAt || (String(member.leetcodeUsername || '').trim() &&
+        (member.leetcodeApproval === 'approved' || member.role === 'admin'))
+    )).map((member) => ({
+      ...systemAnnouncement('challenge-reminder', assignment, String(member._id),
+        'Your daily challenge is pending',
+        "Only one hour left! Complete and submit today's challenge before midnight.", now),
+      expiresAt,
+    }));
+    await assignments.updateOne({ _id: assignment._id }, { $set: { pendingReminderCreatedAt: now } }, { session });
+    if (reminders.length) await db.collection('announcements').insertMany(reminders, { session });
+    return reminders.length;
+  });
+}
+
+async function listAnnouncements(db, user, manage) {
+  const hidden = await db.collection('hiddenAnnouncements').find(
+    { userId: String(user._id) }, { projection: { announcementId: 1 } }
+  ).toArray();
+  const hiddenIds = hidden.filter((item) => ObjectId.isValid(item.announcementId)).map((item) => new ObjectId(item.announcementId));
+  const audience = [...announcementAudiences(user), { createdBy: user._id }];
+  if (manage) audience.push({ systemKind: { $in: ['explainer-selection', 'challenge-reminder'] } });
+
+  const active = [{ systemKind: { $ne: 'challenge-reminder' } }];
   const assignment = await getTodayAssignment(db);
+  if (assignment) {
+    const completed = await db.collection('submissions').find({
+      assignmentId: { $in: [assignment._id, String(assignment._id)] },
+      status: 'accepted',
+      ...(!manage ? { userId: user._id } : {}),
+    }, { projection: { userId: 1 } }).toArray();
+    active.push({
+      systemKind: 'challenge-reminder', assignmentId: assignment._id, expiresAt: { $gt: new Date() },
+      recipientId: { $nin: completed.map((item) => String(item.userId)) },
+    });
+  }
+  const announcements = await db.collection('announcements').find({
+    _id: { $nin: hiddenIds }, $and: [{ $or: audience }, { $or: active }],
+  }).sort({ createdAt: -1 }).limit(100).toArray();
+  const legacyAuthorIds = announcements.filter((item) => !item.systemKind && !item.senderAvatar && ObjectId.isValid(item.createdBy))
+    .map((item) => new ObjectId(item.createdBy));
+  const legacyAuthors = legacyAuthorIds.length ? await db.collection('users').find({ _id: { $in: legacyAuthorIds } }, {
+    projection: { name: 1, avatarStyle: 1, avatarSeed: 1, avatarUrl: 1 },
+  }).toArray() : [];
+  const authorsById = new Map(legacyAuthors.map((author) => [String(author._id), author]));
+  return announcements.map((item) => {
+    const author = authorsById.get(String(item.createdBy));
+    return {
+      id: String(item._id), title: item.title, message: item.message, audience: item.audience,
+      createdByName: item.systemKind ? 'DSAvation' : item.createdByName || author?.name,
+      senderAvatar: item.systemKind ? { avatarUrl: '/technovation-logo-tp.webp' } :
+        item.senderAvatar || formatAvatar(author, item.createdBy),
+      isSystem: Boolean(item.systemKind), createdAt: item.createdAt,
+      ...(manage && item.systemKind ? { recipientId: item.recipientId } : {}),
+    };
+  });
+}
+
+async function pickTodayExplainer(db, user, body, session) {
+  requireRole(user, 'admin');
+  const assignment = await getTodayAssignment(db, session);
   if (!assignment) {
     throw new HttpError(400, 'No Question of the Day is published for today.');
   }
@@ -2475,13 +2582,29 @@ async function pickTodayExplainer(db, user, body = {}) {
 
   const isRepick = Boolean(previousExplainerId && (body?.repick || body?.reselect || body?.force || body?.userId));
 
+  const requestId = typeof body.requestId === 'string' ? body.requestId.trim() : '';
+  if (requestId.length > 100) throw new HttpError(400, 'Invalid explainer request ID.');
+  if (body.assignmentId !== undefined && body.assignmentId !== String(assignment._id)) {
+    throw new HttpError(409, 'The assignment changed. Refresh the challenge before picking again.');
+  }
+  if (requestId && assignment.explainerRequestIds?.includes(requestId)) {
+    return { explainer: assignment.explainer || null, isExisting: true };
+  }
+  if (body.expectedPickedAt !== undefined &&
+      body.expectedPickedAt !== (assignment.explainer?.pickedAt ? new Date(assignment.explainer.pickedAt).toISOString() : null)) {
+    throw new HttpError(409, 'The explainer changed. Refresh the challenge before picking again.');
+  }
+
   // 1. If already selected for today and not re-picking, return the locked explainer!
   if (assignment.explainer && !isRepick) {
     return { explainer: assignment.explainer, isExisting: true };
   }
 
+  // Serialize changes to the same assignment before updating the shared rotation.
+  await db.collection('assignments').updateOne({ _id: assignment._id }, { $inc: { explainerRevision: 1 } }, { session });
+
   // 2. Load or initialize cycle state safely!
-  const { cycle, cohort, cohortIdSet } = await getOrCreateExplainerCycle(db, assignment._id);
+  const { cycle, cohort } = await loadExplainerCycle(db, assignment._id, session);
 
   if (cohort.length === 0) {
     throw new HttpError(400, 'No approved second-year members found in the club.');
@@ -2498,13 +2621,13 @@ async function pickTodayExplainer(db, user, body = {}) {
     completedSet.clear();
     await db.collection('explainerCycle').updateOne(
       { _id: 'current' },
-      { $set: { cycleNumber: cycle.cycleNumber, primaryCompletedIds: [], updatedAt: cycle.updatedAt } }
+      { $set: { cycleNumber: cycle.cycleNumber, primaryCompletedIds: [], updatedAt: cycle.updatedAt } }, { session }
     );
   }
 
   // Query today's non-invalidated submissions
   const submissions = await db.collection('submissions')
-    .find({ assignmentId: assignment._id, status: { $ne: 'invalidated' } })
+    .find({ assignmentId: assignment._id, status: { $ne: 'invalidated' } }, { session })
     .sort({ submittedAt: 1 })
     .toArray();
 
@@ -2526,7 +2649,7 @@ async function pickTodayExplainer(db, user, body = {}) {
       if (targetUserId === previousExplainerId) {
         throw new HttpError(400, 'The selected member is already assigned as today’s explainer.');
       }
-      const targetUser = await db.collection('users').findOne({ _id: new ObjectId(targetUserId) });
+      const targetUser = await db.collection('users').findOne({ _id: new ObjectId(targetUserId) }, { session });
       if (!targetUser) throw new HttpError(404, 'Member not found.');
 
       // Restore previous explainer's rotation credit if it was newly granted by this assignment
@@ -2537,12 +2660,12 @@ async function pickTodayExplainer(db, user, body = {}) {
         if (!body.waivePenalty) {
           await db.collection('users').updateOne(
             { _id: new ObjectId(previousExplainerId) },
-            { $inc: { customAura: -50 }, $set: { updatedAt: new Date() } }
+            { $inc: { customAura: -50 }, $set: { updatedAt: new Date() } }, { session }
           );
           await recordAdminActivity(db, user, 'member_blaze_penalized', { id: previousExplainerId, label: 'Re-pick Explainer Replacement' }, {
             amount: -50,
             reason: 'Replaced during Today’s Explainer re-pick',
-          });
+          }, session);
         }
       }
 
@@ -2576,12 +2699,12 @@ async function pickTodayExplainer(db, user, body = {}) {
         if (!body.waivePenalty) {
           await db.collection('users').updateOne(
             { _id: new ObjectId(previousExplainerId) },
-            { $inc: { customAura: -50 }, $set: { updatedAt: new Date() } }
+            { $inc: { customAura: -50 }, $set: { updatedAt: new Date() } }, { session }
           );
           await recordAdminActivity(db, user, 'member_blaze_penalized', { id: previousExplainerId, label: 'Re-pick Explainer Replacement' }, {
             amount: -50,
             reason: 'Replaced during Today’s Explainer re-pick',
-          });
+          }, session);
         }
       }
 
@@ -2596,7 +2719,7 @@ async function pickTodayExplainer(db, user, body = {}) {
     if (body?.userId) {
       // Custom Initial Pick
       const targetUserId = String(body.userId);
-      const targetUser = await db.collection('users').findOne({ _id: new ObjectId(targetUserId) });
+      const targetUser = await db.collection('users').findOne({ _id: new ObjectId(targetUserId) }, { session });
       if (!targetUser) throw new HttpError(404, 'Member not found.');
 
       chosenMember = targetUser;
@@ -2646,7 +2769,7 @@ async function pickTodayExplainer(db, user, body = {}) {
         updatedAt: cycle.updatedAt,
       }
     },
-    { upsert: true }
+    { upsert: true, session }
   );
 
   const memberSubmission = submissions.find((s) => String(s.userId) === String(chosenMember._id) && s.status === 'accepted');
@@ -2668,7 +2791,7 @@ async function pickTodayExplainer(db, user, body = {}) {
     points: memberSubmission?.points ?? (memberSubmission?.status === 'accepted' ? 1 : 0),
     commitUrl: memberSubmission?.commitUrl || '',
     questionId: assignment.questionId,
-    pickedAt: new Date(),
+    pickedAt: new Date(Math.max(Date.now(), new Date(assignment.explainer?.pickedAt || 0).getTime() + 1)),
   };
 
   const repickCount = (assignment.repickCount || 0) + (isRepick ? 1 : 0);
@@ -2682,9 +2805,13 @@ async function pickTodayExplainer(db, user, body = {}) {
         explainerCycleCreditGranted: creditToGrant,
         isRepicked: isRepick ? true : Boolean(assignment.isRepicked),
         repickCount,
-      }
-    }
+      },
+      ...(requestId ? { $addToSet: { explainerRequestIds: requestId } } : {}),
+    },
+    { session }
   );
+
+  await replaceExplainerAnnouncement(db, assignment, explainer.userId, session);
 
   await recordAdminActivity(db, user, isRepick ? 'explainer_repicked' : 'explainer_selected', { id: assignment._id, label: assignment.dateKey }, {
     explainerUserId: String(chosenMember._id),
@@ -2696,7 +2823,7 @@ async function pickTodayExplainer(db, user, body = {}) {
     completedInCycle: cycle.primaryCompletedIds.length,
     totalCohort: cohort.length,
     ...(previousExplainerId ? { previousExplainerUserId: previousExplainerId } : {}),
-  });
+  }, session);
 
   return {
     explainer,
@@ -2711,9 +2838,9 @@ async function pickTodayExplainer(db, user, body = {}) {
   };
 }
 
-async function clearTodayExplainer(db, user) {
+async function clearTodayExplainer(db, user, session) {
   requireRole(user, 'admin');
-  const assignment = await getTodayAssignment(db);
+  const assignment = await getTodayAssignment(db, session);
   if (!assignment) {
     throw new HttpError(400, 'No Question of the Day is published for today.');
   }
@@ -2724,7 +2851,7 @@ async function clearTodayExplainer(db, user) {
     : (previousExplainer?.userId || previousExplainer?.id || null);
 
   if (previousExplainerId) {
-    const { cycle } = await getOrCreateExplainerCycle(db, assignment._id);
+    const { cycle } = await loadExplainerCycle(db, assignment._id, session);
     const wasCreditGranted = assignment.explainerCycleCreditGranted !== undefined
       ? Boolean(assignment.explainerCycleCreditGranted)
       : true;
@@ -2734,7 +2861,7 @@ async function clearTodayExplainer(db, user) {
       cycle.updatedAt = new Date();
       await db.collection('explainerCycle').updateOne(
         { _id: 'current' },
-        { $set: { primaryCompletedIds: cycle.primaryCompletedIds, updatedAt: cycle.updatedAt } }
+        { $set: { cycleNumber: cycle.cycleNumber, primaryCompletedIds: cycle.primaryCompletedIds, lastExplainerId: cycle.lastExplainerId, updatedAt: cycle.updatedAt } }, { session, upsert: true }
       );
     }
 
@@ -2742,14 +2869,15 @@ async function clearTodayExplainer(db, user) {
       previousExplainerUserId: previousExplainerId,
       previousExplainerName: previousExplainer?.name || '',
       wasCreditGranted,
-    });
+    }, session);
   }
 
   await db.collection('assignments').updateOne(
     { _id: assignment._id },
-    { $unset: { explainer: '', explainerUserId: '', explainerCycleCreditGranted: '' }, $set: { isRepicked: false } }
+    { $unset: { explainer: '', explainerUserId: '', explainerCycleCreditGranted: '' }, $set: { isRepicked: false } }, { session }
   );
 
+  await replaceExplainerAnnouncement(db, assignment, null, session);
   return { ok: true, cleared: true };
 }
 
@@ -2757,7 +2885,7 @@ async function getSecondYearExplainerCandidates(db, user) {
   requireRole(user, 'admin');
   const assignment = await getTodayAssignment(db);
 
-  const { cycle, cohort } = await getOrCreateExplainerCycle(db, assignment?._id);
+  const { cycle, cohort } = await loadExplainerCycle(db, assignment?._id);
   const completedSet = new Set(cycle.primaryCompletedIds.map(String));
 
   let todaySubmitterSet = new Set();
@@ -3266,70 +3394,10 @@ export async function handleApiNode(req, res, options = {}) {
       return json(res, 200, await leaderboard(db, url, viewer));
     }
     const user = await requireUser(req, db);
-       // ANNOUNCEMENTS
-    // if (url.pathname === '/api/announcements' && method === 'GET') {
-    //   const announcements = await db.collection('announcements')
-    //     .find({
-    //       $or: [
-    //         { audience: 'everyone' },
-    //         { audience: 'individual', recipientId: String(user._id) },
-    //         { audience: 'selected', recipientIds: String(user._id) },
-    //         { createdBy: user._id },
-    //       ],
-    //     })
-    //     .sort({ createdAt: -1 })
-    //     .limit(100)
-    //     .toArray();
-
-    //   return json(res, 200, {
-    //     announcements: announcements.map((item) => ({
-    //       id: String(item._id),
-    //       title: item.title,
-    //       message: item.message,
-    //       audience: item.audience,
-    //       createdByName: item.createdByName,
-    //       createdAt: item.createdAt,
-    //     })),
-    //   });
-    // }
-
-    // ANNOUNCEMENTS
     if (url.pathname === '/api/announcements' && method === 'GET') {
-      const hiddenItems = await db.collection('hiddenAnnouncements')
-        .find({ userId: String(user._id) })
-        .project({ announcementId: 1 })
-        .toArray();
-    
-      const hiddenIds = hiddenItems.map((item) => {
-        return ObjectId.isValid(item.announcementId)
-          ? new ObjectId(item.announcementId)
-          : null;
-      }).filter(Boolean);
-    
-      const announcements = await db.collection('announcements')
-        .find({
-          _id: { $nin: hiddenIds },
-          $or: [
-            { audience: 'everyone' },
-            { audience: 'individual', recipientId: String(user._id) },
-            { audience: 'selected', recipientIds: String(user._id) },
-            { createdBy: user._id },
-          ],
-        })
-        .sort({ createdAt: -1 })
-        .limit(100)
-        .toArray();
-    
-      return json(res, 200, {
-        announcements: announcements.map((item) => ({
-          id: String(item._id),
-          title: item.title,
-          message: item.message,
-          audience: item.audience,
-          createdByName: item.createdByName,
-          createdAt: item.createdAt,
-        })),
-      });
+      const manage = url.searchParams.get('manage') === '1';
+      if (manage) requireRole(user, 'admin');
+      return json(res, 200, { announcements: await listAnnouncements(db, user, manage) });
     }
 
     // ANNOUNCEMENTS - DELETE (ADMIN ONLY)
@@ -3370,11 +3438,7 @@ export async function handleApiNode(req, res, options = {}) {
     
       const announcement = await db.collection('announcements').findOne({
         _id: new ObjectId(announcementId),
-        $or: [
-          { audience: 'everyone' },
-          { audience: 'individual', recipientId: String(user._id) },
-          { audience: 'selected', recipientIds: String(user._id) },
-        ],
+        $or: announcementAudiences(user),
       });
     
       if (!announcement) {
@@ -3490,6 +3554,7 @@ export async function handleApiNode(req, res, options = {}) {
         recipientIds: audience === 'selected' ? recipientIds : [],
         createdBy: user._id,
         createdByName: user.name,
+        senderAvatar: formatAvatar(user),
         createdAt: new Date(),
       };
 
@@ -3565,7 +3630,7 @@ export async function handleApiNode(req, res, options = {}) {
       return json(res, 200, { assignment: await updateAssignment(db, user, assignmentMatch[1], await readBody(req)) });
     }
     if (assignmentMatch && method === 'DELETE') {
-      return json(res, 200, await deleteAssignment(db, user, assignmentMatch[1]));
+      return json(res, 200, await withTransaction(db, (session) => deleteAssignment(db, user, assignmentMatch[1], session)));
     }
     if (url.pathname === '/api/admin/auto-assign' && method === 'POST') {
       requireRole(user, 'lead', 'admin');
@@ -3608,10 +3673,10 @@ export async function handleApiNode(req, res, options = {}) {
     }
     if (url.pathname === '/api/admin/pick-explainer' && method === 'POST') {
       const body = await readBody(req);
-      return json(res, 200, await pickTodayExplainer(db, user, body));
+      return json(res, 200, await withTransaction(db, (session) => pickTodayExplainer(db, user, body, session)));
     }
     if (url.pathname === '/api/admin/pick-explainer' && method === 'DELETE') {
-      return json(res, 200, await clearTodayExplainer(db, user));
+      return json(res, 200, await withTransaction(db, (session) => clearTodayExplainer(db, user, session)));
     }
     if (url.pathname === '/api/admin/explainer-candidates' && method === 'GET') {
       return json(res, 200, await getSecondYearExplainerCandidates(db, user));

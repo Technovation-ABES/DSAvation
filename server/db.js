@@ -2,6 +2,10 @@ import { MongoClient } from 'mongodb';
 
 const cache = globalThis;
 
+export function withTransaction(db, operation) {
+  return db.client.withSession((session) => session.withTransaction(() => operation(session)));
+}
+
 export async function getDatabase() {
   const uri = process.env.MONGODB_URI;
   if (!uri) {
@@ -45,6 +49,8 @@ export async function getDatabase() {
         partialFilterExpression: { commitSha: { $type: 'string' } },
       }),
       db.collection('adminActivity').createIndex({ createdAt: -1, _id: -1 }),
+      db.collection('announcements').createIndex({ systemKind: 1, assignmentId: 1 }),
+      db.collection('announcements').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
       db.collection('rateLimits').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     ]);
   }
