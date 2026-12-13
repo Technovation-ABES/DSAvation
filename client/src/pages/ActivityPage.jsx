@@ -2,6 +2,7 @@ import React from 'react';
 import { Icon } from '../components/common/Icon.jsx';
 import { ProgressHeatmap } from '../components/common/ProgressHeatmap.jsx';
 import { QuestionRow } from '../components/home/QuestionRow.jsx';
+import { SiteFooter } from '../components/layout/SiteFooter.jsx';
 
 export function ActivityPage({
   account,
@@ -102,10 +103,7 @@ export function ActivityPage({
           )}
         </>
       )}
-      <footer className="site-footer">
-        <span>DSAvation</span>
-        <span>Technovation – The Networking Club</span>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }

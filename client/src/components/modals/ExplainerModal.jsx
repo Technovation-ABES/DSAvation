@@ -13,6 +13,7 @@ export function ExplainerModal({
   imageExporting,
   copiedNotice,
   todaySubmissionsData,
+  canCopyImage,
 }) {
   if (!explainerModalOpen || !selectedExplainer) return null;
 
@@ -126,7 +127,7 @@ export function ExplainerModal({
           </div>
         </div>
 
-        <div className="explainer-modal-actions">
+        {canCopyImage && <div className="explainer-modal-actions">
           <button
             type="button"
             className="button button-dark"
@@ -135,7 +136,7 @@ export function ExplainerModal({
           >
             <Icon name="copy" size={14} /> {copiedNotice ? '✓ Copied to Clipboard!' : 'Copy Card Image'}
           </button>
-        </div>
+        </div>}
       </section>
     </div>
   );

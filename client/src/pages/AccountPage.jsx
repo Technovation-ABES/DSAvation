@@ -5,6 +5,7 @@ import { Pill } from '../components/common/Pill.jsx';
 import { MemberAvatar } from '../components/common/MemberAvatar.jsx';
 import { AVATAR_STYLES } from '../utils/avatar.js';
 import { CLUB_DEPARTMENTS } from '../data/constants.js';
+import { SiteFooter } from '../components/layout/SiteFooter.jsx';
 
 export function AccountPage({
   account,
@@ -505,10 +506,7 @@ export function AccountPage({
           </section>
         </>
       )}
-      <footer className="site-footer">
-        <span>DSAvation</span>
-        <span>Technovation – The Networking Club</span>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }

@@ -4,6 +4,7 @@ import { Icon } from '../components/common/Icon.jsx';
 import { Pill } from '../components/common/Pill.jsx';
 import { MemberAvatar } from '../components/common/MemberAvatar.jsx';
 import { PotionIcon, formatPotionQty } from '../components/common/PotionIcon.jsx';
+import { SiteFooter } from '../components/layout/SiteFooter.jsx';
 import { formatDmy, localDay, studyYearLabel } from '../utils/dateUtils.js';
 
 const BACKLOG_PAGE_SIZE = 5;
@@ -171,7 +172,6 @@ function LeaderboardPodium({ entries, ariaLabel, canOpenSolution = false }) {
     </div>
   );
 }
-
 export function ClubChallengePage({
   account,
   club,
@@ -194,17 +194,8 @@ export function ClubChallengePage({
   recoverBacklogQuestion,
   recoveryBusyId = '',
   navigate,
-  editingTodayAssignment,
-  deleteTodayAssignment,
-  assignmentBusy,
-  publishAssignment,
-  assignmentDate,
-  setAssignmentDate,
-  assignmentQuestion,
-  setAssignmentQuestion,
-  questions,
-  history,
-  selectedExplainer,
+  setSelectedExplainer,
+  setExplainerModalOpen,
   openMessageModal,
   handlePickRandomExplainer,
   pickExplainerBusy,
@@ -515,6 +506,49 @@ export function ClubChallengePage({
               </div>
             </section>
 
+            <section className="panel today-explainer-panel">
+              <div className="panel-heading"><h2>Today's Explainer</h2></div>
+              {club?.assignment?.explainer ? (
+                <div className="explainer-locked-banner">
+                  <button
+                    type="button"
+                    className="explainer-profile-button"
+                    onClick={() => {
+                      setSelectedExplainer(club.assignment.explainer);
+                      setExplainerModalOpen(true);
+                    }}
+                    aria-label={`View share card for ${club.assignment.explainer.name}`}
+                  >
+                    <span className="explainer-banner-info">
+                      <MemberAvatar person={club.assignment.explainer} label="" />
+                      <span>
+                        <span className="explainer-banner-badge">
+                          <IconifyIcon icon="andrsrxn:eye-scan" width={13} height={13} /> TODAY'S SELECTED EXPLAINER
+                        </span>
+                        <strong>{club.assignment.explainer.name}</strong>
+                        <span className="explainer-profile-details">
+                          {club.assignment.explainer.department} · {studyYearLabel(club.assignment.explainer.studyYear)}
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+                  {isLeader && (
+                    <button
+                      type="button"
+                      className="button button-quiet repick-banner-btn"
+                      onClick={openRepickModal}
+                      disabled={pickExplainerBusy}
+                      title="Re-pick another explainer and restore current member's turn"
+                    >
+                      <IconifyIcon icon="charm:refresh" width={14} height={14} /> <span>Re-pick</span>
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="soft-empty">No explainer has been selected for today.</div>
+              )}
+            </section>
+
             <section className={`panel backlog-panel ${backlogOpen ? 'is-open' : 'is-collapsed'}`} aria-label="Missed backlog questions">
               <button
                 type="button"
@@ -775,82 +809,6 @@ export function ClubChallengePage({
             </section>
 
             {isLeader && (
-              <section className="panel leader-panel">
-                <div className="panel-heading">
-                  <div>
-                    <h2>{editingTodayAssignment ? 'Change today’s question' : 'Publish a Question of the Day'}</h2>
-                  </div>
-                  <div className="panel-heading-actions">
-                    <Pill tone="green">{account.role}</Pill>
-                    {editingTodayAssignment && club?.assignment && (
-                      <button
-                        type="button"
-                        className="button button-danger delete-today-btn"
-                        onClick={deleteTodayAssignment}
-                        disabled={assignmentBusy}
-                        title="Delete today’s published question"
-                      >
-                        <Icon name="trash" size={13} /> <span>Delete today's question</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <form className="publish-form" onSubmit={publishAssignment}>
-                  <label>
-                    <span>ASSIGNMENT DATE</span>
-                    <input
-                      type="date"
-                      value={assignmentDate}
-                      min={localDay()}
-                      onChange={(event) => setAssignmentDate(event.target.value)}
-                      required
-                    />
-                  </label>
-                  <label className="wide">
-                    <span>QUESTION</span>
-                    <select
-                      value={assignmentQuestion}
-                      onChange={(event) => setAssignmentQuestion(event.target.value)}
-                      required
-                    >
-                      <option value="">Choose from the 220 question curriculum</option>
-                      {questions.map((question) => (
-                        <option key={question.id} value={question.id}>
-                          Day {String(question.day).padStart(3, '0')} · LC {question.id} · {question.title}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <button
-                    className="button button-green"
-                    disabled={
-                      assignmentBusy ||
-                      !assignmentQuestion ||
-                      (editingTodayAssignment &&
-                        assignmentDate === localDay() &&
-                        Number(assignmentQuestion) === Number(club?.assignment?.questionId)) ||
-                      (!editingTodayAssignment && history.some((item) => item.dateKey === assignmentDate))
-                    }
-                  >
-                    {assignmentBusy
-                      ? 'Saving…'
-                      : editingTodayAssignment && assignmentDate === localDay()
-                      ? 'Replace today’s question'
-                      : 'Publish assignment'}{' '}
-                    <Icon name="arrow" size={14} />
-                  </button>
-                </form>
-                <p className="helper-copy">
-                  {editingTodayAssignment && assignmentDate === localDay()
-                    ? 'Changing today’s question invalidates existing submissions, removes their points, and lets members submit the corrected question.'
-                    : history.some((item) => item.dateKey === assignmentDate)
-                    ? 'A question is already published for this date.'
-                    : 'Publish at most one question per date. Leave holidays and breaks unassigned.'}
-                </p>
-              </section>
-            )}
-
-            {isLeader && (
               <section className="panel moderation-tools-panel">
                 <div className="panel-heading">
                   <div>
@@ -882,54 +840,6 @@ export function ClubChallengePage({
                     )}
                   </div>
                 </div>
-
-                {club?.assignment?.explainer && (
-                  <div
-                    className="explainer-locked-banner is-clickable"
-                    role="button"
-                    tabIndex={0}
-                    title="View today's selected explainer share card"
-                    aria-label={`View share card for ${club.assignment.explainer.name}`}
-                    onClick={() => {
-                      if (!pickExplainerBusy && club?.assignment) {
-                        handlePickRandomExplainer();
-                      }
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        if (!pickExplainerBusy && club?.assignment) {
-                          handlePickRandomExplainer();
-                        }
-                      }
-                    }}
-                  >
-                    <div className="explainer-banner-info">
-                      <MemberAvatar person={club.assignment.explainer} label="" />
-                      <div>
-                        <div className="explainer-banner-badge">
-                          <IconifyIcon icon="andrsrxn:eye-scan" width={13} height={13} /> TODAY'S SELECTED EXPLAINER
-                        </div>
-                        <strong>{club.assignment.explainer.name}</strong>
-                        <p>
-                          {club.assignment.explainer.department} · {studyYearLabel(club.assignment.explainer.studyYear)}
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      className="button button-quiet repick-banner-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openRepickModal();
-                      }}
-                      disabled={pickExplainerBusy}
-                      title="Re-pick another explainer and restore current member's turn"
-                    >
-                      <IconifyIcon icon="charm:refresh" width={14} height={14} /> <span>Re-pick</span>
-                    </button>
-                  </div>
-                )}
 
                 {pending.length > 0 && (
                   <div className="moderation-subsection">
@@ -1374,10 +1284,7 @@ export function ClubChallengePage({
           </button>
         </div>
       )}
-      <footer className="site-footer">
-        <span>DSAvation</span>
-        <span>Technovation – The Networking Club</span>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }

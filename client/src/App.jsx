@@ -1054,10 +1054,13 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!authReady || view !== 'dashboard' || isAdmin) return;
+    if (!authReady || isAdmin) return;
+    if (view !== 'dashboard') return;
     window.history.replaceState({}, '', '/');
     setView('general');
-    if (account) setNotice('The member dashboard is available to administrators only.');
+    if (account) {
+      setNotice('The member dashboard is available to administrators only.');
+    }
   }, [authReady, view, isAdmin]);
 
   useEffect(() => {
@@ -1830,6 +1833,17 @@ export function App() {
 
       {view === "dashboard" && isAdmin && (
         <DashboardPage
+          club={club}
+          editingTodayAssignment={editingTodayAssignment}
+          deleteTodayAssignment={deleteTodayAssignment}
+          assignmentBusy={assignmentBusy}
+          publishAssignment={publishAssignment}
+          assignmentDate={assignmentDate}
+          setAssignmentDate={setAssignmentDate}
+          assignmentQuestion={assignmentQuestion}
+          setAssignmentQuestion={setAssignmentQuestion}
+          questions={questions}
+          history={history}
           isAdmin={isAdmin}
           navigate={navigate}
           account={account}
@@ -1908,17 +1922,8 @@ export function App() {
           recoverBacklogQuestion={recoverBacklogQuestion}
           recoveryBusyId={recoveryBusyId}
           navigate={navigate}
-          editingTodayAssignment={editingTodayAssignment}
-          deleteTodayAssignment={deleteTodayAssignment}
-          assignmentBusy={assignmentBusy}
-          publishAssignment={publishAssignment}
-          assignmentDate={assignmentDate}
-          setAssignmentDate={setAssignmentDate}
-          assignmentQuestion={assignmentQuestion}
-          setAssignmentQuestion={setAssignmentQuestion}
-          questions={questions}
-          history={history}
-          selectedExplainer={selectedExplainer}
+          setSelectedExplainer={setSelectedExplainer}
+          setExplainerModalOpen={setExplainerModalOpen}
           openMessageModal={openMessageModal}
           handlePickRandomExplainer={handlePickRandomExplainer}
           pickExplainerBusy={pickExplainerBusy}
@@ -1960,6 +1965,7 @@ export function App() {
         {view === "points" && <PointsPage />}
         {view === "credits" && <CreditsPage />}
       <ExplainerModal
+        canCopyImage={isLeader}
         explainerModalOpen={explainerModalOpen}
         selectedExplainer={selectedExplainer}
         setExplainerModalOpen={setExplainerModalOpen}

@@ -1925,6 +1925,12 @@ p {
   color: #f1f5f9;
 }
 
+:root[data-theme="light"] .leetcode-direct-meta .submission-info {
+  color: #9aa8c6;
+  background: #1c2438;
+  border-color: #3a455b;
+}
+
 .leetcode-direct-meta .submission-info:hover,
 .leetcode-direct-meta .submission-info:focus-visible,
 .leetcode-direct-meta .submission-info[aria-expanded="true"] {
@@ -3281,12 +3287,30 @@ p {
 
 .site-footer {
   padding: 18px 2px 0;
-  display: flex;
-  justify-content: space-between;
-  gap: 15px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(6px, 2vw, 15px);
   color: #708f8c;
   font: 0.5rem var(--mono);
   letter-spacing: .25px;
+}
+
+.site-footer > :last-child {
+  text-align: right;
+}
+
+.site-footer-crew {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+}
+
+.site-footer-crew:hover,
+.site-footer-crew:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .page-content {
@@ -6211,6 +6235,38 @@ details[open]>.admin-activity-summary svg {
   gap: 12px;
 }
 
+.dashboard-question-panel > summary {
+  cursor: pointer;
+  font: 600 1rem var(--display);
+}
+
+.dashboard-question-panel[open] > summary {
+  margin-bottom: 16px;
+}
+
+.dashboard-question-panel .panel-heading {
+  justify-content: flex-end;
+}
+
+.today-explainer-panel .panel-heading h2 {
+  margin: 0;
+}
+
+.explainer-profile-button {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.explainer-profile-details {
+  display: block;
+  color: var(--muted);
+  font-size: 0.625rem;
+}
+
 .explainer-locked-banner {
   margin-top: 6px;
   padding: 12px 14px;
@@ -8009,11 +8065,6 @@ details[open]>.admin-activity-summary svg {
     min-width: 0;
   }
 
-  .site-footer {
-    flex-wrap: wrap;
-    row-gap: 6px;
-  }
-
   .page-heading>.button,
   .page-heading .button {
     min-height: 40px;
@@ -9686,6 +9737,153 @@ details[open]>.admin-activity-summary svg {
     gap: 6px;
     padding-right: 4px;
     padding-left: 4px;
+  }
+}
+
+@media (max-width: 768px) {
+  .club-grid,
+  .club-main-column,
+  .club-side-column,
+  .club-grid > .club-main-column > .panel,
+  .club-side-column > .leaderboard-panel {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .club-grid > .club-main-column > .panel,
+  .club-side-column > .leaderboard-panel {
+    margin-inline: 0;
+  }
+
+  .leaderboard-panel .leaderboard-podium,
+  .leaderboard-panel .leaderboard-list,
+  .leaderboard-panel .leaderboard-scope-toggle {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .leaderboard-panel .leader-person strong,
+  .leaderboard-panel .leader-person span {
+    display: block;
+    max-width: none;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .qotd-panel .panel-header {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .qotd-panel .qotd-title-row {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .qotd-panel .panel-header h2 {
+    margin-top: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .qotd-panel .panel-heading-actions {
+    flex: none;
+    margin-top: 1px;
+  }
+
+  .qotd-panel .assignment-meta {
+    gap: 6px;
+  }
+
+  .qotd-panel .assignment-counts {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .qotd-panel .assignment-counts a {
+    margin-left: 0;
+  }
+
+  .leetcode-direct-meta-left {
+    max-width: 100%;
+  }
+
+  .leetcode-user-tag {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .leetcode-direct-meta .submission-info {
+    flex: none;
+  }
+
+  .leetcode-direct-meta .leetcode-submit-button {
+    min-height: 36px;
+    justify-content: center;
+    border-radius: 8px;
+  }
+
+  .backlog-panel-toggle {
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .backlog-toggle-left {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .backlog-toggle-left h2 {
+    white-space: nowrap;
+    font-size: clamp(0.8125rem, 3.6vw, 1.05rem);
+  }
+
+  .backlog-heading-actions {
+    flex: none;
+    gap: 4px;
+  }
+
+  .backlog-balance-pill {
+    gap: 3px;
+    padding: 3px 6px;
+  }
+
+  .backlog-chevron {
+    flex: none;
+    width: 24px;
+    height: 24px;
+  }
+}
+
+@media (max-width: 390px) {
+  .leetcode-direct-meta .leetcode-submit-button {
+    width: 100%;
+  }
+
+  .backlog-heading-actions .pill {
+    padding-inline: 5px;
+    font-size: 0.5625rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .backlog-panel-toggle {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .backlog-toggle-left {
+    flex-basis: 100%;
+  }
+
+  .backlog-heading-actions {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
 
@@ -11570,10 +11768,6 @@ details[open]>.admin-activity-summary svg {
 @media (max-width: 620px) {
   .member-directory-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .member-directory-card.has-custom-bg .member-card-content-layer {
-    padding: 13px;
   }
 
   .directory-avatar {
