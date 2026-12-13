@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { after, before, beforeEach, test } from 'node:test';
 import bcrypt from 'bcryptjs';
-import { ObjectId } from 'mongodb';
-import { autoAssignDailyQuestion, getNextMidnightIST, getNextQuestionForDate, handleApiFetch, isAssignmentSolutionPath, isOnAssignmentDay, isWithinLast24Hours, parsePersonalCommitUrl, resolveCommitInput } from '../server/api.js';
+import { BSON, ObjectId } from 'mongodb';
+import { autoAssignDailyQuestion, generatePendingChallengeReminders, getNextMidnightIST, getNextQuestionForDate, handleApiFetch, isAssignmentSolutionPath, isOnAssignmentDay, isWithinLast24Hours, parsePersonalCommitUrl, resolveCommitInput } from '../server/api.js';
 
 const hashToken = (value) => createHash('sha256').update(value).digest('hex');
 
@@ -26,6 +26,7 @@ function equalValue(left, right) {
 }
 
 function matchesValue(value, expected) {
+  if (Array.isArray(value) && typeof expected === 'string') return value.some((item) => equalValue(item, expected));
   if (expected instanceof RegExp) return expected.test(String(value ?? ''));
   if (expected && typeof expected === 'object' && !(expected instanceof Date) && !(expected instanceof ObjectId) && !Array.isArray(expected)) {
     for (const [operator, operand] of Object.entries(expected)) {
@@ -41,8 +42,9 @@ function matchesValue(value, expected) {
       }
       if (operator === '$lte' && !(String(value) <= String(operand))) return false;
       if (operator === '$in' && !operand.some((candidate) => equalValue(value, candidate))) return false;
+      if (operator === '$nin' && operand.some((candidate) => equalValue(value, candidate))) return false;
       if (operator === '$type' && !(typeof value === operand || (operand === 'string' && typeof value === 'string'))) return false;
-      if (!['$exists', '$ne', '$gt', '$gte', '$lte', '$in', '$type'].includes(operator)) return false;
+      if (!['$exists', '$ne', '$gt', '$gte', '$lte', '$in', '$nin', '$type'].includes(operator)) return false;
     }
     return true;
   }
@@ -68,6 +70,9 @@ function applyUpdate(document, update) {
   for (const [key, value] of Object.entries(update.$push || {})) {
     if (!Array.isArray(document[key])) document[key] = [];
     document[key].push(value);
+  }
+  for (const [key, value] of Object.entries(update.$addToSet || {})) {
+    document[key] = [...new Set([...(document[key] || []), value])];
   }
   for (const key of Object.keys(update.$unset || {})) delete document[key];
 }
@@ -102,6 +107,10 @@ class FakeCollection {
     const inserted = { ...document, _id: document._id || new ObjectId() };
     this.documents.push(inserted);
     return { insertedId: inserted._id };
+  }
+  async insertMany(documents) {
+    for (const document of documents) await this.insertOne(document);
+    return { insertedCount: documents.length };
   }
   async updateOne(filter, update, options = {}) {
     let document = this.documents.find((item) => matches(item, filter));
@@ -152,6 +161,26 @@ class FakeCollection {
 
 class FakeDatabase {
   constructor() { this.collections = new Map(); }
+  transactionQueue = Promise.resolve();
+  client = { withSession: (callback) => callback({
+    withTransaction: (operation) => {
+      const run = this.transactionQueue.then(async () => {
+        const snapshots = new Map([...this.collections].map(([name, collection]) => [
+          name, BSON.serialize({ documents: collection.documents }),
+        ]));
+        try {
+          return await operation();
+        } catch (error) {
+          for (const [name, collection] of this.collections) {
+            collection.documents = snapshots.has(name) ? BSON.deserialize(snapshots.get(name)).documents : [];
+          }
+          throw error;
+        }
+      });
+      this.transactionQueue = run.catch(() => {});
+      return run;
+    },
+  }) };
   collection(name) {
     if (!this.collections.has(name)) this.collections.set(name, new FakeCollection());
     return this.collections.get(name);
@@ -2515,4 +2544,139 @@ test('recovery potion via LeetCode direct submission enforces 24-hour window and
 
   const meRes = await call(db, '/auth/me', { cookie: lcMember.cookie });
   assert.equal(meRes.data.user.recoveryPotions, 0);
+});
+
+test('explainer announcements rotate atomically and stay private to their recipients', async () => {
+  const db = new FakeDatabase();
+  const admin = await seedAdmin(db);
+  const people = [];
+  for (const name of ['Alice', 'Bob', 'Charlie']) {
+    people.push(await seedUser(db, {
+      name, email: `${name.toLowerCase()}-announcements@abes.ac.in`,
+      username: `${name.toLowerCase()}-announcements`, studyYear: 'second-year',
+    }));
+  }
+  const [alice, bob, charlie] = people;
+  const pick = (body) => call(db, '/admin/pick-explainer', { method: 'POST', body, cookie: admin.cookie });
+  const feed = async (person, manage = false) => {
+    const result = await call(db, manage ? '/announcements?manage=1' : '/announcements', { cookie: person.cookie });
+    assert.equal(result.response.status, 200);
+    return result.data.announcements;
+  };
+  await call(db, '/admin/assignments', { method: 'POST', cookie: admin.cookie, body: { dateKey: indiaDay(), questionId: 217 } });
+  await db.collection('users').updateOne({ _id: admin.user._id }, { $set: { avatarUrl: 'https://example.com/admin.png' } });
+
+  const manual = await call(db, '/announcements', {
+    method: 'POST', cookie: admin.cookie,
+    body: { title: 'Club meeting', message: 'Bring your laptop.', audience: 'selected',
+      recipientIds: [String(alice.user._id)], systemKind: 'explainer-selection', createdByName: 'DSAvation' },
+  });
+  assert.equal(manual.response.status, 201);
+  const legacy = await db.collection('announcements').insertOne({
+    title: 'Older message', audience: 'everyone', createdAt: new Date(0), createdBy: admin.user._id, createdByName: 'Former Admin Name',
+  });
+  assert.equal((await feed(alice)).find((item) => item.id === String(legacy.insertedId)).senderAvatar.avatarUrl, 'https://example.com/admin.png');
+  const manualEntry = (await feed(alice)).find((item) => item.id === manual.data.announcement.id);
+  assert.equal(manualEntry.createdByName, admin.user.name);
+  assert.equal(manualEntry.senderAvatar.avatarUrl, 'https://example.com/admin.png');
+  assert.equal(manualEntry.isSystem, false);
+  assert.equal((await call(db, '/announcements?manage=1', { cookie: alice.cookie })).response.status, 403);
+
+  const initialBody = { userId: String(alice.user._id), expectedPickedAt: null, requestId: 'initial' };
+  const initial = await pick(initialBody);
+  assert.equal(initial.response.status, 200);
+  assert.equal((await pick(initialBody)).data.isExisting, true);
+  const [notice] = (await feed(alice)).filter((item) => item.isSystem);
+  assert.equal(notice.title, "You're today's explainer!");
+  assert.match(notice.message, /Contains Duplicate \(LC #217\)/);
+  assert.equal(notice.createdByName, 'DSAvation');
+  assert.equal(notice.senderAvatar.avatarUrl, '/technovation-logo-tp.webp');
+  assert.equal((await feed(bob)).some((item) => item.isSystem), false);
+  assert.equal((await feed(admin)).some((item) => item.isSystem), false);
+  assert.equal((await feed(admin, true)).find((item) => item.isSystem).id, notice.id);
+
+  assert.equal((await call(db, `/announcements/${notice.id}/hide`, { method: 'POST', cookie: alice.cookie })).response.status, 200);
+  assert.equal((await feed(alice)).some((item) => item.isSystem), false);
+  const bobBody = { userId: String(bob.user._id), expectedPickedAt: initial.data.explainer.pickedAt, requestId: 'bob' };
+  const announcements = db.collection('announcements');
+  const insertOne = announcements.insertOne;
+  announcements.insertOne = async () => { throw new Error('Simulated announcement insert failure'); };
+  try {
+    assert.equal((await pick(bobBody)).response.status, 500);
+  } finally {
+    announcements.insertOne = insertOne;
+  }
+  assert.equal((await feed(admin, true)).find((item) => item.isSystem).id, notice.id);
+  assert.equal((await db.collection('users').findOne({ _id: alice.user._id })).customAura, undefined);
+  assert.equal((await call(db, '/club/today', { cookie: admin.cookie })).data.assignment.explainer.id, String(alice.user._id));
+
+  const [bobPick, bobRetry] = await Promise.all([pick(bobBody), pick(bobBody)]);
+  assert.equal(bobPick.response.status, 200);
+  assert.equal(bobRetry.data.isExisting, true);
+  assert.equal(await announcements.countDocuments({ _id: new ObjectId(notice.id) }), 0);
+  assert.equal(await db.collection('hiddenAnnouncements').countDocuments({ announcementId: notice.id }), 0);
+  assert.ok((await feed(alice)).some((item) => item.id === manualEntry.id));
+  const [bobNotice] = (await feed(bob)).filter((item) => item.isSystem);
+  assert.equal((await db.collection('users').findOne({ _id: alice.user._id })).customAura, -50);
+
+  const charlieBody = { userId: String(charlie.user._id), expectedPickedAt: bobPick.data.explainer.pickedAt, requestId: 'charlie' };
+  const [charliePick, stalePick] = await Promise.all([pick(charlieBody), pick({ ...charlieBody, userId: String(alice.user._id), requestId: 'stale' })]);
+  assert.equal(charliePick.response.status, 200);
+  assert.equal(stalePick.response.status, 409);
+  assert.equal((await pick(bobBody)).data.isExisting, true);
+  assert.equal(await announcements.countDocuments({ _id: new ObjectId(bobNotice.id) }), 0);
+  const [current] = (await feed(admin, true)).filter((item) => item.isSystem);
+  assert.equal(current.id, (await feed(charlie)).find((item) => item.isSystem).id);
+  assert.equal((await call(db, `/announcements/${current.id}`, { method: 'DELETE', cookie: charlie.cookie })).response.status, 403);
+  assert.equal((await call(db, `/announcements/${current.id}`, { method: 'DELETE', cookie: admin.cookie })).response.status, 200);
+  assert.equal((await pick(charlieBody)).data.isExisting, true);
+  assert.equal((await feed(charlie)).some((item) => item.isSystem), false);
+});
+
+test('pending challenge reminders use IST, eligible accounts, and a durable assignment marker', async () => {
+  const db = new FakeDatabase();
+  const admin = await seedAdmin(db);
+  const people = {};
+  for (const name of ['Pending', 'Completed', 'Unlinked', 'LeetCode', 'Unapproved', 'Invalidated', 'UnderReview']) {
+    people[name] = await seedUser(db, {
+      name, email: `${name.toLowerCase()}-reminder@abes.ac.in`,
+      username: `${name.toLowerCase()}-reminder`, approved: name !== 'Unapproved',
+    });
+  }
+  const dateKey = indiaDay();
+  const before = new Date(`${dateKey}T22:59:59+05:30`);
+  const at = new Date(`${dateKey}T23:00:00+05:30`);
+  assert.equal(await generatePendingChallengeReminders(db, at), 0);
+
+  const published = await call(db, '/admin/assignments', { method: 'POST', cookie: admin.cookie, body: { dateKey, questionId: 217 } });
+  const assignmentId = new ObjectId(published.data.assignment.id);
+  for (const name of ['Unlinked', 'LeetCode']) {
+    await db.collection('users').updateOne({ _id: people[name].user._id }, {
+      $unset: { githubVerifiedAt: '' }, ...(name === 'Unlinked' ? { $set: { leetcodeApproval: 'pending' } } : {}),
+    });
+  }
+  await db.collection('submissions').insertMany([
+    { assignmentId: String(assignmentId), userId: people.Completed.user._id, status: 'accepted' },
+    { assignmentId, userId: people.Invalidated.user._id, status: 'invalidated' },
+    { assignmentId, userId: people.UnderReview.user._id, status: 'pending' },
+  ]);
+  assert.equal(await generatePendingChallengeReminders(db, before), 0);
+  assert.deepEqual(await Promise.all([generatePendingChallengeReminders(db, at), generatePendingChallengeReminders(db, at)]), [4, 0]);
+  const reminders = await db.collection('announcements').find({ systemKind: 'challenge-reminder' }).toArray();
+  assert.deepEqual(new Set(reminders.map((item) => item.recipientId)), new Set([
+    admin.user._id, people.Pending.user._id, people.LeetCode.user._id, people.Invalidated.user._id,
+  ].map(String)));
+
+  const load = (person) => call(db, '/announcements', { cookie: person.cookie });
+  const [reminder] = (await load(people.Pending)).data.announcements;
+  assert.equal(reminder.title, 'Your daily challenge is pending');
+  assert.equal(reminder.message, "Only one hour left! Complete and submit today's challenge before midnight.");
+  await db.collection('submissions').insertOne({ assignmentId, userId: people.Pending.user._id, status: 'accepted' });
+  assert.equal((await load(people.Pending)).data.announcements.length, 0);
+  const leetReminder = reminders.find((item) => item.recipientId === String(people.LeetCode.user._id));
+  await db.collection('announcements').updateOne({ _id: leetReminder._id }, { $set: { expiresAt: new Date(0) } });
+  assert.equal((await load(people.LeetCode)).data.announcements.length, 0);
+  assert.equal((await call(db, `/announcements/${reminder.id}`, { method: 'DELETE', cookie: admin.cookie })).response.status, 200);
+  assert.equal(await generatePendingChallengeReminders(db, at), 0);
+  assert.equal(await db.collection('announcements').countDocuments({ _id: new ObjectId(reminder.id) }), 0);
 });

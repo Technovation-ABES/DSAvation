@@ -6248,14 +6248,49 @@ details[open]>.admin-activity-summary svg {
 
 .dashboard-question-panel > summary {
   cursor: pointer;
-  font: 600 1rem var(--display);
+  list-style: none;
+  margin-bottom: 0;
+}
+
+.dashboard-question-panel > summary::-webkit-details-marker {
+  display: none;
+}
+
+.dashboard-question-panel > summary:focus-visible {
+  outline: 2px solid var(--ocean);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.dashboard-question-panel > summary h2 {
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  justify-content: space-between;
+}
+
+.dashboard-question-panel > summary .backlog-chevron {
+  flex: none;
+}
+
+.dashboard-question-panel > summary .backlog-chevron svg {
+  color: inherit;
+}
+
+.dashboard-question-panel > summary:hover .backlog-chevron {
+  color: var(--ink);
+  background: rgba(148, 163, 184, 0.22);
 }
 
 .dashboard-question-panel[open] > summary {
   margin-bottom: 16px;
 }
 
-.dashboard-question-panel .panel-heading {
+.dashboard-question-panel[open] > summary .backlog-chevron {
+  transform: rotate(180deg);
+}
+
+.dashboard-question-panel > div.panel-heading {
   justify-content: flex-end;
 }
 

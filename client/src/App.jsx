@@ -724,7 +724,7 @@ export function App() {
 
   async function refreshAnnouncementCount() {
     try {
-      const result = await api('/announcements');
+      const result = await api('/announcements?manage=1');
       setAnnouncementCount(Array.isArray(result.announcements) ? result.announcements.length : 0);
     } catch {
       // ignore
@@ -913,7 +913,12 @@ export function App() {
     if (pickExplainerBusy) return;
     setPickExplainerBusy(true);
     try {
-      const body = { repick: Boolean(club.assignment?.explainer) };
+      const body = {
+        repick: Boolean(club.assignment?.explainer),
+        assignmentId: club.assignment?.id,
+        requestId: crypto.randomUUID(),
+        expectedPickedAt: club.assignment?.explainer?.pickedAt ?? null,
+      };
       if (targetUserId) {
         body.userId = targetUserId;
       }
@@ -1957,8 +1962,9 @@ export function App() {
           setAuthOpen={setAuthOpen}
         />
       )}
-      {view === "announcements" && (
+      {view === "announcements" && authReady && (
           <AnnouncementsPage
+              key={account?.id}
               account={account}
               isAdmin={isAdmin}
           />

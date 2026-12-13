@@ -218,6 +218,13 @@
   font-weight: 650;
 }
 
+.announcement-author .announcement-sender-avatar {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .announcement-empty {
   padding: 55px 20px;
   border: 1px dashed var(--line-dark);

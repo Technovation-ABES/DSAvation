@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Icon as IconifyIcon } from "@iconify/react";
 import { api } from "../api/client.js";
 import { markAnnouncementsSeen, notifyAnnouncementsUpdated } from "../utils/announcementsSeen.js";
+import { MemberAvatar } from "../components/common/MemberAvatar.jsx";
 import "./AnnouncementsPage.css";
 
 export function AnnouncementsPage({ account, isAdmin }) {
@@ -23,34 +24,47 @@ export function AnnouncementsPage({ account, isAdmin }) {
   const [memberSearch, setMemberSearch] = useState("");
 
   // LOAD ANNOUNCEMENTS
-  async function loadAnnouncements() {
+  async function loadAnnouncements({ background = false } = {}) {
     try {
-      setLoading(true);
-      setError("");
+      if (!background) {
+        setLoading(true);
+        setError("");
+      }
 
-      const result = await api("/announcements");
+      const result = await api(isAdmin ? "/announcements?manage=1" : "/announcements");
       const loaded = Array.isArray(result.announcements) ? result.announcements : [];
       setAnnouncements(loaded);
       markAnnouncementsSeen(
         account?.id,
-        loaded.map((item) => item.id).filter(Boolean)
+        loaded.filter((item) => !item.isSystem || !isAdmin || item.recipientId === account.id)
+          .map((item) => item.id).filter(Boolean)
       );
-      notifyAnnouncementsUpdated(loaded);
+      if (!background) notifyAnnouncementsUpdated(isAdmin ? undefined : loaded);
 
-      if (isAdmin) {
+      if (isAdmin && !background) {
         const memberResult = await api("/members?pageSize=100");
         setMembers(memberResult.members || []);
       }
     } catch (err) {
-      setError(err.message || "Failed to load announcements.");
+      if (!background) setError(err.message || "Failed to load announcements.");
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   }
 
   useEffect(() => {
     loadAnnouncements();
-  }, []);
+    if (!account?.id) return undefined;
+    function refreshVisibleFeed() {
+      if (document.visibilityState === "visible") loadAnnouncements({ background: true });
+    }
+    window.addEventListener("focus", refreshVisibleFeed);
+    const interval = window.setInterval(refreshVisibleFeed, 60000);
+    return () => {
+      window.removeEventListener("focus", refreshVisibleFeed);
+      window.clearInterval(interval);
+    };
+  }, [account?.id, isAdmin]);
 
   // FILTER MEMBERS
   const filteredMembers = members.filter((member) =>
@@ -139,7 +153,7 @@ export function AnnouncementsPage({ account, isAdmin }) {
 
       setAnnouncements((previous) => {
         const next = previous.filter((item) => item.id !== announcementId);
-        notifyAnnouncementsUpdated(next);
+        notifyAnnouncementsUpdated();
         return next;
       });
 
@@ -382,10 +396,11 @@ export function AnnouncementsPage({ account, isAdmin }) {
               <p>{item.message}</p>
 
               <div className="announcement-author">
-                <IconifyIcon
-                  icon="mdi:account-circle-outline"
-                  width={18}
-                />
+                {item.isSystem ? (
+                  <img className="announcement-sender-avatar" src={item.senderAvatar.avatarUrl} alt="" />
+                ) : (
+                  <MemberAvatar className="announcement-sender-avatar" person={item.senderAvatar} label={item.createdByName} />
+                )}
                 Posted by {item.createdByName || "Admin"}
               </div>
 

@@ -83,77 +83,6 @@ export function DashboardPage({
           </h1>
         </div>
       </div>
-      <details className="panel leader-panel dashboard-question-panel">
-        <summary>Change Today's Question</summary>
-                <div className="panel-heading">
-                  <div className="panel-heading-actions">
-                    {editingTodayAssignment && club?.assignment && (
-                      <button
-                        type="button"
-                        className="button button-danger delete-today-btn"
-                        onClick={deleteTodayAssignment}
-                        disabled={assignmentBusy}
-                        title="Delete today’s published question"
-                      >
-                        <Icon name="trash" size={13} /> <span>Delete today's question</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <form className="publish-form" onSubmit={publishAssignment}>
-                  <label>
-                    <span>ASSIGNMENT DATE</span>
-                    <input
-                      type="date"
-                      value={assignmentDate}
-                      min={localDay()}
-                      onChange={(event) => setAssignmentDate(event.target.value)}
-                      required
-                    />
-                  </label>
-                  <label className="wide">
-                    <span>QUESTION</span>
-                    <select
-                      value={assignmentQuestion}
-                      onChange={(event) => setAssignmentQuestion(event.target.value)}
-                      required
-                    >
-                      <option value="">Choose from the 220 question curriculum</option>
-                      {questions.map((question) => (
-                        <option key={question.id} value={question.id}>
-                          Day {String(question.day).padStart(3, '0')} · LC {question.id} · {question.title}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <button
-                    className="button button-green"
-                    disabled={
-                      assignmentBusy ||
-                      !assignmentQuestion ||
-                      (editingTodayAssignment &&
-                        assignmentDate === localDay() &&
-                        Number(assignmentQuestion) === Number(club?.assignment?.questionId)) ||
-                      (!editingTodayAssignment && history.some((item) => item.dateKey === assignmentDate))
-                    }
-                  >
-                    {assignmentBusy
-                      ? 'Saving…'
-                      : editingTodayAssignment && assignmentDate === localDay()
-                      ? 'Replace today’s question'
-                      : 'Publish assignment'}{' '}
-                    <Icon name="arrow" size={14} />
-                  </button>
-                </form>
-                <p className="helper-copy">
-                  {editingTodayAssignment && assignmentDate === localDay()
-                    ? 'Changing today’s question invalidates existing submissions, removes their points, and lets members submit the corrected question.'
-                    : history.some((item) => item.dateKey === assignmentDate)
-                    ? 'A question is already published for this date.'
-                    : 'Publish at most one question per date. Leave holidays and breaks unassigned.'}
-                </p>
-      </details>
-
       <section className="panel dashboard-members-panel">
         <div className="panel-heading">
           <div>
@@ -693,6 +622,83 @@ export function DashboardPage({
           </div>
         </div>
       </section>
+      <details className="panel dashboard-activity-panel water-glass-card dashboard-question-panel">
+        <summary className="panel-heading">
+          <h2>
+            Change Today's Question
+            <span className="backlog-chevron" aria-hidden="true">
+              <Icon name="chevron" size={14} />
+            </span>
+          </h2>
+        </summary>
+        {editingTodayAssignment && club?.assignment && (
+          <div className="panel-heading">
+            <div className="panel-heading-actions">
+              <button
+                type="button"
+                className="button button-danger delete-today-btn"
+                onClick={deleteTodayAssignment}
+                disabled={assignmentBusy}
+                title="Delete today’s published question"
+              >
+                <Icon name="trash" size={13} /> <span>Delete today's question</span>
+              </button>
+            </div>
+          </div>
+        )}
+        <form className="publish-form" onSubmit={publishAssignment}>
+          <label>
+            <span>ASSIGNMENT DATE</span>
+            <input
+              type="date"
+              value={assignmentDate}
+              min={localDay()}
+              onChange={(event) => setAssignmentDate(event.target.value)}
+              required
+            />
+          </label>
+          <label className="wide">
+            <span>QUESTION</span>
+            <select
+              value={assignmentQuestion}
+              onChange={(event) => setAssignmentQuestion(event.target.value)}
+              required
+            >
+              <option value="">Choose from the 220 question curriculum</option>
+              {questions.map((question) => (
+                <option key={question.id} value={question.id}>
+                  Day {String(question.day).padStart(3, '0')} · LC {question.id} · {question.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            className="button button-green"
+            disabled={
+              assignmentBusy ||
+              !assignmentQuestion ||
+              (editingTodayAssignment &&
+                assignmentDate === localDay() &&
+                Number(assignmentQuestion) === Number(club?.assignment?.questionId)) ||
+              (!editingTodayAssignment && history.some((item) => item.dateKey === assignmentDate))
+            }
+          >
+            {assignmentBusy
+              ? 'Saving…'
+              : editingTodayAssignment && assignmentDate === localDay()
+              ? 'Replace today’s question'
+              : 'Publish assignment'}{' '}
+            <Icon name="arrow" size={14} />
+          </button>
+        </form>
+        <p className="helper-copy">
+          {editingTodayAssignment && assignmentDate === localDay()
+            ? 'Changing today’s question invalidates existing submissions, removes their points, and lets members submit the corrected question.'
+            : history.some((item) => item.dateKey === assignmentDate)
+            ? 'A question is already published for this date.'
+            : 'Publish at most one question per date. Leave holidays and breaks unassigned.'}
+        </p>
+      </details>
       <HeatmapDayModal
         heatmapDayModal={heatmapDayModal}
         closeHeatmapDayModal={closeHeatmapDayModal}
