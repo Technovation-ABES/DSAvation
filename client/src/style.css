@@ -1925,6 +1925,12 @@ p {
   color: #f1f5f9;
 }
 
+:root[data-theme="light"] .leetcode-direct-meta .submission-info {
+  color: #9aa8c6;
+  background: #1c2438;
+  border-color: #3a455b;
+}
+
 .leetcode-direct-meta .submission-info:hover,
 .leetcode-direct-meta .submission-info:focus-visible,
 .leetcode-direct-meta .submission-info[aria-expanded="true"] {
