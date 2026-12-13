@@ -53,15 +53,13 @@ export const MobileNav = React.memo(function MobileNav({
           Admin
         </button>
       )}
-      {isAdmin && (
-        <button
-          className={view === 'credits' ? 'active' : ''}
-          onClick={() => navigate('credits')}
-        >
-          <IconifyIcon icon="mdi:sparkles-outline" width={17} height={17} />
-          Credits
-        </button>
-      )}
+      <button
+        className={view === 'credits' ? 'active' : ''}
+        onClick={() => navigate('credits')}
+      >
+        <IconifyIcon icon="mdi:sparkles-outline" width={17} height={17} />
+        Credits
+      </button>
     </div>
   );
 });
