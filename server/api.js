@@ -2463,7 +2463,7 @@ function selectFromUnpickedWithPriority(pool, submissions = []) {
 }
 
 async function pickTodayExplainer(db, user, body = {}) {
-  requireRole(user, 'lead', 'admin');
+  requireRole(user, 'admin');
   const assignment = await getTodayAssignment(db);
   if (!assignment) {
     throw new HttpError(400, 'No Question of the Day is published for today.');
@@ -2712,7 +2712,7 @@ async function pickTodayExplainer(db, user, body = {}) {
 }
 
 async function clearTodayExplainer(db, user) {
-  requireRole(user, 'lead', 'admin');
+  requireRole(user, 'admin');
   const assignment = await getTodayAssignment(db);
   if (!assignment) {
     throw new HttpError(400, 'No Question of the Day is published for today.');
@@ -2754,7 +2754,7 @@ async function clearTodayExplainer(db, user) {
 }
 
 async function getSecondYearExplainerCandidates(db, user) {
-  requireRole(user, 'lead', 'admin');
+  requireRole(user, 'admin');
   const assignment = await getTodayAssignment(db);
 
   const { cycle, cohort } = await getOrCreateExplainerCycle(db, assignment?._id);

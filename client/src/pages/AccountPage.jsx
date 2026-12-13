@@ -506,7 +506,7 @@ export function AccountPage({
           </section>
         </>
       )}
-      <SiteFooter />
+      <SiteFooter navigate={navigate} />
     </main>
   );
 }

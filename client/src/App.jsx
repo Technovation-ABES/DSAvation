@@ -913,7 +913,7 @@ export function App() {
     if (pickExplainerBusy) return;
     setPickExplainerBusy(true);
     try {
-      const body = { repick: true };
+      const body = { repick: Boolean(club.assignment?.explainer) };
       if (targetUserId) {
         body.userId = targetUserId;
       }
@@ -1792,6 +1792,7 @@ export function App() {
 
       {view === "members" && (
         <MembersPage
+          navigate={navigate}
           account={account}
           isAdmin={isAdmin}
           directoryPagination={directoryPagination}
@@ -1965,7 +1966,6 @@ export function App() {
         {view === "points" && <PointsPage />}
         {view === "credits" && <CreditsPage />}
       <ExplainerModal
-        canCopyImage={isLeader}
         explainerModalOpen={explainerModalOpen}
         selectedExplainer={selectedExplainer}
         setExplainerModalOpen={setExplainerModalOpen}
@@ -1978,7 +1978,7 @@ export function App() {
       />
 
       <RepickModal
-        repickModalOpen={repickModalOpen}
+        repickModalOpen={isAdmin && repickModalOpen}
         setRepickModalOpen={setRepickModalOpen}
         repickCycle={repickCycle}
         repickMode={repickMode}

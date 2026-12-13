@@ -380,7 +380,7 @@ export function HomePage({
           )}
         </section>
       )}
-      <SiteFooter />
+      <SiteFooter navigate={navigate} />
     </main>
   );
 }
