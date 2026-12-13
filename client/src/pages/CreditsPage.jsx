@@ -19,7 +19,8 @@ export default function CreditsPage() {
   const [mobileIndex, setMobileIndex] = useState(0); // Starts on Yash
   const [mobileInspect, setMobileInspect] = useState(false);
   const [swipeDir, setSwipeDir] = useState('next');
-  const swipeStartRef = useRef({ x: 0, y: 0, active: false });
+  const swipeStartRef = useRef({ x: 0, y: 0, active: false, moved: false });
+  const backgroundTapRef = useRef(null);
 
   const mobileCreators = useMemo(
     () =>
@@ -131,11 +132,6 @@ export default function CreditsPage() {
     el.style.setProperty('--glass-y', `${y.toFixed(1)}%`);
   };
 
-  const selectAdjacent = (dir) => {
-    const nextIdx = (selectedIndex + dir + CREDITS_CREATORS.length) % CREDITS_CREATORS.length;
-    openCreator(CREDITS_CREATORS[nextIdx].id);
-  };
-
   // Mobile character switcher helpers
   const stepMobile = (dir) => {
     setSwipeDir(dir > 0 ? 'next' : 'prev');
@@ -149,7 +145,7 @@ export default function CreditsPage() {
   };
 
   const handleMobileSwipeStart = (clientX, clientY) => {
-    swipeStartRef.current = { x: clientX, y: clientY, active: true };
+    swipeStartRef.current = { x: clientX, y: clientY, active: true, moved: false };
   };
 
   const handleMobileSwipeEnd = (clientX, clientY) => {
@@ -157,12 +153,41 @@ export default function CreditsPage() {
     swipeStartRef.current.active = false;
     const dx = clientX - swipeStartRef.current.x;
     const dy = clientY - swipeStartRef.current.y;
+    swipeStartRef.current.moved = Math.hypot(dx, dy) > 8;
     if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy) * 1.1) {
       stepMobile(dx < 0 ? 1 : -1);
     }
   };
 
-  const renderPortraitAndReceipt = (creator, interactive = true) => (
+  const isEmptyStage = (target) => !target.closest(
+    '.credits-glass-surface, .credits-switcher-strip, button, a'
+  );
+
+  const beginBackgroundTap = (event) => {
+    backgroundTapRef.current = (isMobile ? mobileInspect : isDetail) && event.isPrimary &&
+      event.button === 0 && isEmptyStage(event.target)
+      ? { id: event.pointerId, x: event.clientX, y: event.clientY }
+      : null;
+  };
+
+  const endBackgroundTap = (event) => {
+    const start = backgroundTapRef.current;
+    backgroundTapRef.current = null;
+    if (start?.id !== event.pointerId || !isEmptyStage(event.target)) return;
+    if (Math.hypot(event.clientX - start.x, event.clientY - start.y) <= 8) {
+      if (isMobile) setMobileInspect(false);
+      else setSelectedId(null);
+    }
+  };
+
+  const cancelMovedBackgroundTap = (event) => {
+    const start = backgroundTapRef.current;
+    if (start?.id === event.pointerId && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) {
+      backgroundTapRef.current = null;
+    }
+  };
+
+  const renderPortraitAndReceipt = (creator, { interactive = true, edition = creator.edition } = {}) => (
     <>
       <div
         className="credits-portrait-card credits-glass-surface"
@@ -193,7 +218,7 @@ export default function CreditsPage() {
             <span className="credits-receipt-brand">DSAVATION°</span>
             <span className="credits-receipt-sub">{creator.serial}</span>
           </div>
-          <span className="credits-receipt-edition">#{creator.edition}</span>
+          <span className="credits-receipt-edition">#{edition}</span>
         </div>
 
         <div className="credits-receipt-divider" />
@@ -249,15 +274,55 @@ export default function CreditsPage() {
     </>
   );
 
+  const mobileSwitcher = (
+    <div className="credits-switcher-strip is-visible" aria-label="Choose character">
+      {mobileCreators.map((creator, idx) => {
+        const isSelected = idx === mobileIndex;
+        return (
+          <button
+            key={creator.id}
+            type="button"
+            className={`credits-switch-pill ${isSelected ? 'active' : ''}`}
+            onClick={() => selectMobileIndex(idx)}
+            aria-label={creator.fullName}
+            aria-pressed={isSelected}
+          >
+            <img
+              src={creator.portraitImage}
+              alt=""
+              className="credits-switch-thumb"
+              style={{ objectPosition: creator.portraitPos || 'center 26%' }}
+            />
+            <span className="credits-switch-name">{creator.standName}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
     <section className="credits-page" aria-label="Team DSAvation Credits">
       <div
         className={`credits-stage ${
           isMobile ? (mobileInspect ? 'is-detail' : 'is-lineup') : isDetail ? 'is-detail' : 'is-lineup'
         }`}
+        onPointerDown={beginBackgroundTap}
+        onPointerMove={cancelMovedBackgroundTap}
+        onPointerUp={endBackgroundTap}
+        onPointerCancel={() => { backgroundTapRef.current = null; }}
       >
         {/* Fixed centered TEAM header reading into giant DSAVATION backdrop */}
         <header className="credits-stage-topbar">
+          {isMobile && mobileInspect && (
+            <button
+              type="button"
+              className="credits-mobile-arrow credits-mobile-back"
+              aria-label="Back to character"
+              onClick={() => setMobileInspect(false)}
+            >
+              <IconifyIcon icon="mdi:arrow-left" width={18} height={18} />
+            </button>
+          )}
           <div className="credits-brand-mark">
             <span>TEAM</span>
           </div>
@@ -274,6 +339,7 @@ export default function CreditsPage() {
              ================================================================ */
           <div
             className="credits-mobile-shell"
+            onTouchCancel={() => { swipeStartRef.current.active = false; }}
             onTouchStart={(e) => {
               const t = e.touches?.[0];
               if (t) handleMobileSwipeStart(t.clientX, t.clientY);
@@ -304,8 +370,11 @@ export default function CreditsPage() {
                   <div
                     key={mobileCreator.id}
                     className={`credits-mobile-hero dir-${swipeDir}`}
+                    data-creator={mobileCreator.id}
                     style={{ '--figure-accent': mobileCreator.accent }}
-                    onClick={() => setMobileInspect(true)}
+                    onClick={(event) => {
+                      if (event.detail === 0 || !swipeStartRef.current.moved) setMobileInspect(true);
+                    }}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
@@ -353,59 +422,19 @@ export default function CreditsPage() {
                 </div>
               </div>
             ) : (
-              <div
-                key={`${mobileCreator.id}-cards`}
-                className={`credits-mobile-cards dir-${swipeDir}`}
-              >
-                {renderPortraitAndReceipt(mobileCreator, true)}
+              <div key={mobileCreator.id} className={`credits-mobile-cards dir-${swipeDir}`}>
+                {renderPortraitAndReceipt(mobileCreator, {
+                  edition: mobileCreator.id === 'yash' ? String(mobileIndex + 1).padStart(2, '0') : mobileCreator.edition,
+                })}
               </div>
             )}
 
             <footer className="credits-mobile-footer">
-              <div className="credits-switcher-strip is-visible" aria-label="Choose character">
-                {mobileCreators.map((creator, idx) => {
-                  const isSelected = idx === mobileIndex;
-                  return (
-                    <button
-                      key={creator.id}
-                      type="button"
-                      className={`credits-switch-pill ${isSelected ? 'active' : ''}`}
-                      onClick={() => selectMobileIndex(idx)}
-                      aria-label={creator.fullName}
-                    >
-                      <img
-                        src={creator.portraitImage}
-                        alt=""
-                        className="credits-switch-thumb"
-                        style={{ objectPosition: creator.portraitPos || 'center 26%' }}
-                      />
-                      <span className="credits-switch-name">{creator.standName}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="credits-mobile-actions">
-                <span className="credits-mobile-hint">
-                  <IconifyIcon icon="mdi:gesture-swipe-horizontal" width={15} height={15} />
-                  <span>SWIPE TO SWITCH</span>
-                </span>
-
-                <button
-                  type="button"
-                  className="credits-cta-pill"
-                  onClick={() => setMobileInspect((prev) => !prev)}
-                >
-                  <span>{mobileInspect ? 'CHARACTER' : 'INSPECT'}</span>
-                  <span className="credits-cta-plus">
-                    <IconifyIcon
-                      icon={mobileInspect ? 'mdi:arrow-left' : 'mdi:plus'}
-                      width={20}
-                      height={20}
-                    />
-                  </span>
-                </button>
-              </div>
+              {!mobileInspect && mobileSwitcher}
+              <span className="credits-mobile-hint">
+                <IconifyIcon icon="mdi:gesture-swipe-horizontal" width={15} height={15} />
+                Swipe to switch
+              </span>
             </footer>
           </div>
         ) : (
@@ -426,6 +455,7 @@ export default function CreditsPage() {
                       type="button"
                       tabIndex={isDetail ? -1 : 0}
                       className={`credits-figure-slot slot-${index}`}
+                      data-creator={creator.id}
                       style={{ '--figure-accent': creator.accent }}
                       onClick={() => openCreator(creator.id)}
                       aria-label={`Inspect ${creator.fullName} — ${creator.role}`}
@@ -469,6 +499,7 @@ export default function CreditsPage() {
                       {/* Panel 1: Action Figure inside Matching Liquid Glass Display Case */}
                       <div
                         className={`credits-inspect-stage credits-glass-surface ${isDragging ? 'is-dragging' : ''}`}
+                        data-creator={activeCreator.id}
                         onPointerDown={handleStagePointerDown}
                         onPointerMove={(event) => {
                           handleStagePointerMove(event);
@@ -509,7 +540,7 @@ export default function CreditsPage() {
                         </div>
                       </div>
 
-                      {renderPortraitAndReceipt(activeCreator, isDetail)}
+                      {renderPortraitAndReceipt(activeCreator, { interactive: isDetail })}
                     </div>
                   </div>
                 </div>
@@ -519,26 +550,6 @@ export default function CreditsPage() {
             {/* Fixed-height bottom bar */}
             <footer className={`credits-stage-footer ${isDetail ? 'is-detail-footer' : ''}`}>
               <div className="credits-footer-left">
-                {isDetail && (
-                  <div className="credits-nav-arrows">
-                    <button
-                      type="button"
-                      className="credits-mini-arrow"
-                      onClick={() => selectAdjacent(-1)}
-                      aria-label="Previous creator"
-                    >
-                      <IconifyIcon icon="mdi:chevron-left" width={18} height={18} />
-                    </button>
-                    <button
-                      type="button"
-                      className="credits-mini-arrow"
-                      onClick={() => selectAdjacent(1)}
-                      aria-label="Next creator"
-                    >
-                      <IconifyIcon icon="mdi:chevron-right" width={18} height={18} />
-                    </button>
-                  </div>
-                )}
                 <h1 className="credits-footer-title">
                   {isDetail ? activeCreator.standName : 'THE CREW'}
                 </h1>
@@ -569,24 +580,23 @@ export default function CreditsPage() {
                 })}
               </div>
 
-              <button
-                type="button"
-                className="credits-cta-pill"
-                onClick={() => (isDetail ? setSelectedId(null) : openCreator(CREDITS_CREATORS[0].id))}
-              >
-                <span>{isDetail ? 'LINEUP' : 'INSPECT CREW'}</span>
-                <span className="credits-cta-plus">
-                  <IconifyIcon
-                    icon={isDetail ? 'mdi:view-grid-outline' : 'mdi:plus'}
-                    width={isDetail ? 18 : 20}
-                    height={isDetail ? 18 : 20}
-                  />
-                </span>
-              </button>
+              {isDetail ? (
+                <button type="button" className="credits-cta-pill" onClick={() => setSelectedId(null)}>
+                  <span>Back to Crew</span>
+                  <span className="credits-cta-plus">
+                    <IconifyIcon icon="mdi:view-grid-outline" width={18} height={18} />
+                  </span>
+                </button>
+              ) : (
+                <span className="credits-view-hint credits-desktop-lineup-hint">Click a character to view details</span>
+              )}
             </footer>
           </>
         )}
       </div>
+      {isMobile && !mobileInspect && (
+        <p className="credits-view-hint credits-mobile-view-hint">Tap a character to view details</p>
+      )}
     </section>
   );
 }
