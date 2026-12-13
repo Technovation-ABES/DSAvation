@@ -3281,12 +3281,30 @@ p {
 
 .site-footer {
   padding: 18px 2px 0;
-  display: flex;
-  justify-content: space-between;
-  gap: 15px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(6px, 2vw, 15px);
   color: #708f8c;
   font: 0.5rem var(--mono);
   letter-spacing: .25px;
+}
+
+.site-footer > :last-child {
+  text-align: right;
+}
+
+.site-footer-crew {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+}
+
+.site-footer-crew:hover,
+.site-footer-crew:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .page-content {
@@ -8007,11 +8025,6 @@ details[open]>.admin-activity-summary svg {
     white-space: normal;
     text-align: center;
     min-width: 0;
-  }
-
-  .site-footer {
-    flex-wrap: wrap;
-    row-gap: 6px;
   }
 
   .page-heading>.button,

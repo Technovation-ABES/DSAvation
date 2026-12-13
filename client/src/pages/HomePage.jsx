@@ -7,6 +7,7 @@ import { SolvedHeatmapCard } from '../components/home/SolvedHeatmapCard.jsx';
 import { QuestionActionsGuide } from '../components/home/QuestionActionsGuide.jsx';
 import { QuestionRow } from '../components/home/QuestionRow.jsx';
 import { QUESTIONS_PER_PAGE } from '../data/constants.js';
+import { SiteFooter } from '../components/layout/SiteFooter.jsx';
 
 export function HomePage({
   account,
@@ -379,10 +380,7 @@ export function HomePage({
           )}
         </section>
       )}
-      <footer className="site-footer">
-        <span>DSAvation</span>
-        <span>Technovation – The Networking Club</span>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { SiteFooter } from '../components/layout/SiteFooter.jsx';
 import { Icon as IconifyIcon } from '@iconify/react';
 import { Icon } from '../components/common/Icon.jsx';
 import { Pill } from '../components/common/Pill.jsx';
@@ -624,10 +625,7 @@ export function DashboardPage({
         openHeatmapDay={openHeatmapDay}
         heatmapDayData={heatmapDayData}
       />
-      <footer className="site-footer">
-        <span>DSAvation</span>
-        <span>Technovation – The Networking Club</span>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }

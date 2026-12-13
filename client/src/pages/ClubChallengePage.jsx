@@ -4,6 +4,7 @@ import { Icon } from '../components/common/Icon.jsx';
 import { Pill } from '../components/common/Pill.jsx';
 import { MemberAvatar } from '../components/common/MemberAvatar.jsx';
 import { PotionIcon, formatPotionQty } from '../components/common/PotionIcon.jsx';
+import { SiteFooter } from '../components/layout/SiteFooter.jsx';
 import { formatDmy, localDay, studyYearLabel } from '../utils/dateUtils.js';
 
 const BACKLOG_PAGE_SIZE = 5;
@@ -1374,10 +1375,7 @@ export function ClubChallengePage({
           </button>
         </div>
       )}
-      <footer className="site-footer">
-        <span>DSAvation</span>
-        <span>Technovation – The Networking Club</span>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }
