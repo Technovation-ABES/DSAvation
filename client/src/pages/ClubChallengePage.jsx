@@ -507,9 +507,36 @@ export function ClubChallengePage({
             </section>
 
             <section className="panel today-explainer-panel">
-              <div className="panel-heading"><h2>Today's Explainer</h2></div>
+              <div className="panel-heading">
+                <h2>Today's Explainer</h2>
+                <div className="panel-heading-actions">
+                  {isAdmin && !club?.assignment?.explainer && (
+                    <>
+                      <button
+                        type="button"
+                        className="button button-green pick-explainer-head-btn"
+                        onClick={handlePickRandomExplainer}
+                        disabled={!club?.assignment || pickExplainerBusy}
+                        title="Select an explainer for today's question via Randomized Round Robin"
+                      >
+                        <IconifyIcon icon="andrsrxn:eye-scan" width={14} height={14} />{' '}
+                        <span>Pick Explainer</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="button button-quiet pick-custom-head-btn"
+                        onClick={openRepickModal}
+                        disabled={!club?.assignment || pickExplainerBusy}
+                        title="Manually select an explainer from the 2nd-year cohort"
+                      >
+                        <Icon name="users" size={13} /> <span>Custom Pick</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
               {club?.assignment?.explainer ? (
-                <div className="explainer-locked-banner">
+                <div className="explainer-locked-banner is-clickable">
                   <button
                     type="button"
                     className="explainer-profile-button"
@@ -532,7 +559,7 @@ export function ClubChallengePage({
                       </span>
                     </span>
                   </button>
-                  {isLeader && (
+                  {isAdmin && (
                     <button
                       type="button"
                       className="button button-quiet repick-banner-btn"
@@ -808,120 +835,87 @@ export function ClubChallengePage({
               )}
             </section>
 
-            {isLeader && (
+            {isLeader && pending.length > 0 && (
               <section className="panel moderation-tools-panel">
-                <div className="panel-heading">
-                  <div>
-                    <h2>Today's Explainer</h2>
+                <div className="moderation-subsection">
+                  <div className="moderation-subheading">
+                    <strong>Pending review ({pending.length})</strong>
                   </div>
-                  <div className="panel-heading-actions">
-                    {!club?.assignment?.explainer && (
-                      <>
-                        <button
-                          type="button"
-                          className="button button-green pick-explainer-head-btn"
-                          onClick={handlePickRandomExplainer}
-                          disabled={!club?.assignment || pickExplainerBusy}
-                          title="Select an explainer for today's question via Randomized Round Robin"
-                        >
-                          <IconifyIcon icon="andrsrxn:eye-scan" width={14} height={14} />{' '}
-                          <span>Pick Explainer</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="button button-quiet pick-custom-head-btn"
-                          onClick={openRepickModal}
-                          disabled={!club?.assignment || pickExplainerBusy}
-                          title="Manually select an explainer from the 2nd-year cohort"
-                        >
-                          <Icon name="users" size={13} /> <span>Custom Pick</span>
-                        </button>
-                      </>
-                    )}
+                  <div className="review-list">
+                    {pending.map((item) => (
+                      <article className="review-item" key={item.id}>
+                        <div>
+                          <strong>
+                            {item.member?.name || 'Member'}{' '}
+                            <span>· Club Department: {item.member?.department || '—'}</span>
+                          </strong>
+                          <p>
+                            {item.assignment?.dateKey} · LC {item.assignment?.questionId} · {item.assignment?.question}
+                          </p>
+                          <div className="review-evidence">
+                            {item.verifiedPusher ? (
+                              <Pill tone="green">PUSH VERIFIED</Pill>
+                            ) : (
+                              <Pill tone="amber">COMMIT LINK ONLY</Pill>
+                            )}
+                            <a href={item.commitUrl} target="_blank" rel="noreferrer">
+                              Review commit <Icon name="external" size={13} />
+                            </a>
+                          </div>
+                        </div>
+                        <div className="review-actions">
+                          <button
+                            className="button button-quiet"
+                            disabled={memberBusy === item.id}
+                            onClick={() => review(item, 'rejected')}
+                          >
+                            Decline
+                          </button>
+                          <button
+                            className="button button-green"
+                            disabled={memberBusy === item.id}
+                            onClick={() => review(item, 'accepted')}
+                          >
+                            Accept <Icon name="check" size={14} />
+                          </button>
+                        </div>
+                      </article>
+                    ))}
                   </div>
+                  {pendingPagination.totalPages > 1 && (
+                    <div className="pagination-controls">
+                      <button
+                        className="button button-quiet"
+                        disabled={pendingBusy || pendingPagination.page <= 1}
+                        onClick={() => refreshPendingSubmissions(pendingPagination.page - 1)}
+                      >
+                        {pendingBusy ? (
+                          <>
+                            <IconifyIcon icon="charm:refresh" width={13} height={13} className="spin-icon" /> Previous
+                          </>
+                        ) : (
+                          'Previous'
+                        )}
+                      </button>
+                      <span>
+                        Page {pendingPagination.page} of {pendingPagination.totalPages}
+                      </span>
+                      <button
+                        className="button button-quiet"
+                        disabled={pendingBusy || pendingPagination.page >= pendingPagination.totalPages}
+                        onClick={() => refreshPendingSubmissions(pendingPagination.page + 1)}
+                      >
+                        {pendingBusy ? (
+                          <>
+                            <IconifyIcon icon="charm:refresh" width={13} height={13} className="spin-icon" /> Next
+                          </>
+                        ) : (
+                          'Next'
+                        )}
+                      </button>
+                    </div>
+                  )}
                 </div>
-
-                {pending.length > 0 && (
-                  <div className="moderation-subsection">
-                    <div className="moderation-subheading">
-                      <strong>Pending review ({pending.length})</strong>
-                    </div>
-                    <div className="review-list">
-                      {pending.map((item) => (
-                        <article className="review-item" key={item.id}>
-                          <div>
-                            <strong>
-                              {item.member?.name || 'Member'}{' '}
-                              <span>· Club Department: {item.member?.department || '—'}</span>
-                            </strong>
-                            <p>
-                              {item.assignment?.dateKey} · LC {item.assignment?.questionId} · {item.assignment?.question}
-                            </p>
-                            <div className="review-evidence">
-                              {item.verifiedPusher ? (
-                                <Pill tone="green">PUSH VERIFIED</Pill>
-                              ) : (
-                                <Pill tone="amber">COMMIT LINK ONLY</Pill>
-                              )}
-                              <a href={item.commitUrl} target="_blank" rel="noreferrer">
-                                Review commit <Icon name="external" size={13} />
-                              </a>
-                            </div>
-                          </div>
-                          <div className="review-actions">
-                            <button
-                              className="button button-quiet"
-                              disabled={memberBusy === item.id}
-                              onClick={() => review(item, 'rejected')}
-                            >
-                              Decline
-                            </button>
-                            <button
-                              className="button button-green"
-                              disabled={memberBusy === item.id}
-                              onClick={() => review(item, 'accepted')}
-                            >
-                              Accept <Icon name="check" size={14} />
-                            </button>
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                    {pendingPagination.totalPages > 1 && (
-                      <div className="pagination-controls">
-                        <button
-                          className="button button-quiet"
-                          disabled={pendingBusy || pendingPagination.page <= 1}
-                          onClick={() => refreshPendingSubmissions(pendingPagination.page - 1)}
-                        >
-                          {pendingBusy ? (
-                            <>
-                              <IconifyIcon icon="charm:refresh" width={13} height={13} className="spin-icon" /> Previous
-                            </>
-                          ) : (
-                            'Previous'
-                          )}
-                        </button>
-                        <span>
-                          Page {pendingPagination.page} of {pendingPagination.totalPages}
-                        </span>
-                        <button
-                          className="button button-quiet"
-                          disabled={pendingBusy || pendingPagination.page >= pendingPagination.totalPages}
-                          onClick={() => refreshPendingSubmissions(pendingPagination.page + 1)}
-                        >
-                          {pendingBusy ? (
-                            <>
-                              <IconifyIcon icon="charm:refresh" width={13} height={13} className="spin-icon" /> Next
-                            </>
-                          ) : (
-                            'Next'
-                          )}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
               </section>
             )}
 
@@ -1284,7 +1278,7 @@ export function ClubChallengePage({
           </button>
         </div>
       )}
-      <SiteFooter />
+      <SiteFooter navigate={navigate} />
     </main>
   );
 }

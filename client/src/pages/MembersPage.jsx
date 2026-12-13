@@ -6,6 +6,7 @@ import { MemberAdminOverlay } from '../components/members/MemberAdminOverlay.jsx
 import { SiteFooter } from '../components/layout/SiteFooter.jsx';
 
 export function MembersPage({
+  navigate,
   account,
   isAdmin,
   directoryPagination,
@@ -277,7 +278,7 @@ export function MembersPage({
           />
         </>
       )}
-      <SiteFooter />
+      <SiteFooter navigate={navigate} />
     </main>
   );
 }

@@ -103,7 +103,7 @@ export function ActivityPage({
           )}
         </>
       )}
-      <SiteFooter />
+      <SiteFooter navigate={navigate} />
     </main>
   );
 }

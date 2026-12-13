@@ -1166,6 +1166,17 @@ test('explainer selection prioritizes second-year students, locks for today, and
   // 1. Regular member cannot call pick-explainer
   const denied = await call(db, '/admin/pick-explainer', { method: 'POST', cookie: memberNonAdmin.cookie });
   assert.equal(denied.response.status, 403);
+  const memberClear = await call(db, '/admin/pick-explainer', { method: 'DELETE', cookie: memberNonAdmin.cookie });
+  assert.equal(memberClear.response.status, 403);
+
+  const lead = await seedUser(db, { name: 'Club Lead', email: 'explainer-lead@abes.ac.in', username: 'explainer-lead' });
+  await db.collection('users').updateOne({ _id: lead.user._id }, { $set: { role: 'lead' } });
+  for (const method of ['POST', 'DELETE']) {
+    const leadMutation = await call(db, '/admin/pick-explainer', { method, cookie: lead.cookie });
+    assert.equal(leadMutation.response.status, 403);
+  }
+  const leadCandidates = await call(db, '/admin/explainer-candidates', { cookie: lead.cookie });
+  assert.equal(leadCandidates.response.status, 403);
 
   // 2. Publish assignment for today
   const indiaToday = new Intl.DateTimeFormat('sv-SE', {

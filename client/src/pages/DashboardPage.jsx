@@ -5,7 +5,7 @@ import { Pill } from '../components/common/Pill.jsx';
 import { MemberAvatar } from '../components/common/MemberAvatar.jsx';
 import { AdminSubmissionsHeatmap } from '../components/dashboard/AdminSubmissionsHeatmap.jsx';
 import { HeatmapDayModal } from '../components/dashboard/HeatmapDayModal.jsx';
-import { studyYearLabel } from '../utils/dateUtils.js';
+import { localDay, studyYearLabel } from '../utils/dateUtils.js';
 import { SiteFooter } from '../components/layout/SiteFooter.jsx';
 
 export function DashboardPage({
@@ -707,7 +707,7 @@ export function DashboardPage({
         openHeatmapDay={openHeatmapDay}
         heatmapDayData={heatmapDayData}
       />
-      <SiteFooter />
+      <SiteFooter navigate={navigate} />
     </main>
   );
 }

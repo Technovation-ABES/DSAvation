@@ -3313,6 +3313,17 @@ p {
   text-underline-offset: 3px;
 }
 
+@media (max-width: 768px) {
+  .site-footer {
+    font-size: 0.625rem;
+    white-space: nowrap;
+  }
+
+  .site-footer-club-description {
+    display: none;
+  }
+}
+
 .page-content {
   min-height: calc(100vh - 72px);
 }
@@ -6280,7 +6291,35 @@ details[open]>.admin-activity-summary svg {
 }
 
 .explainer-locked-banner.is-clickable {
-  cursor: pointer;
+  position: relative;
+}
+
+.explainer-profile-button::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+}
+
+.explainer-profile-button:focus-visible::after {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.explainer-locked-banner .repick-banner-btn {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .explainer-profile-button:hover::after {
+    background: rgba(100, 145, 120, 0.08);
+  }
+}
+
+.today-explainer-panel .panel-heading {
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .explainer-banner-info {

@@ -13,7 +13,6 @@ export function ExplainerModal({
   imageExporting,
   copiedNotice,
   todaySubmissionsData,
-  canCopyImage,
 }) {
   if (!explainerModalOpen || !selectedExplainer) return null;
 
@@ -59,10 +58,7 @@ export function ExplainerModal({
         <button className="modal-close" onClick={() => setExplainerModalOpen(false)} aria-label="Close">
           ×
         </button>
-        <h2 id="explainer-modal-title">Solution Explainer Selected 🎉</h2>
-        <p className="auth-lede">
-          Randomly selected among members who attempted today's question. Download or copy their share card image to share on WhatsApp or the club group so they can explain their solution!
-        </p>
+        <h2 id="explainer-modal-title">Today's Explainer</h2>
 
         <div className="explainer-preview-card" id="explainer-spotlight-card">
           <div className="explainer-preview-header">
@@ -127,7 +123,7 @@ export function ExplainerModal({
           </div>
         </div>
 
-        {canCopyImage && <div className="explainer-modal-actions">
+        <div className="explainer-modal-actions">
           <button
             type="button"
             className="button button-dark"
@@ -136,7 +132,7 @@ export function ExplainerModal({
           >
             <Icon name="copy" size={14} /> {copiedNotice ? '✓ Copied to Clipboard!' : 'Copy Card Image'}
           </button>
-        </div>}
+        </div>
       </section>
     </div>
   );
