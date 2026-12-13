@@ -4,6 +4,7 @@ import { Icon } from '../components/common/Icon.jsx';
 import { Pill } from '../components/common/Pill.jsx';
 import { MemberAvatar } from '../components/common/MemberAvatar.jsx';
 import { AdminSubmissionsHeatmap } from '../components/dashboard/AdminSubmissionsHeatmap.jsx';
+import { DashboardDisclosure } from '../components/dashboard/DashboardDisclosure.jsx';
 import { HeatmapDayModal } from '../components/dashboard/HeatmapDayModal.jsx';
 import { localDay, studyYearLabel } from '../utils/dateUtils.js';
 import { SiteFooter } from '../components/layout/SiteFooter.jsx';
@@ -318,322 +319,227 @@ export function DashboardPage({
           </>
         )}
       </section>
-      <section
-        className={`panel dashboard-activity-panel water-glass-card ${acceptedSubmissionsOpen ? 'is-open' : 'is-collapsed'}`}
-      >
-        <div
-          className="panel-heading"
-          style={{ cursor: 'pointer' }}
-          onClick={() => setAcceptedSubmissionsOpen((prev) => !prev)}
-        >
-          <div>
-            <h2>Accepted submissions</h2>
-          </div>
-          <div className="panel-heading-actions">
+      <div className="dashboard-disclosure-stack">
+        <DashboardDisclosure
+          title="Accepted Submissions"
+          open={acceptedSubmissionsOpen}
+          onToggle={() => setAcceptedSubmissionsOpen((prev) => !prev)}
+          actions={
             <button
+              type="button"
               className="button button-quiet card-header-refresh-btn"
               disabled={scoredBusy}
               title="Refresh submissions"
               aria-label="Refresh submissions"
-              onClick={(e) => {
-                e.stopPropagation();
-                refreshScoredSubmissions(scoredPagination.page);
-              }}
+              onClick={() => refreshScoredSubmissions(scoredPagination.page)}
             >
-              <IconifyIcon
-                icon="charm:refresh"
-                width={16}
-                height={16}
-                className={scoredBusy ? 'spin-icon' : ''}
-              />
+              <IconifyIcon icon="charm:refresh" width={16} height={16} className={scoredBusy ? 'spin-icon' : ''} />
             </button>
-          </div>
-        </div>
-        {acceptedSubmissionsOpen && (
-          <>
-            {scoredSubmissions.length ? (
-              <div className="review-list">
-                {scoredSubmissions.map((item) => {
-                  const isLeetCode =
-                    item.submissionMethod === 'leetcode' ||
-                    item.verificationSource === 'leetcode-api' ||
-                    String(item.solutionPath || '').startsWith('LeetCode:') ||
-                    String(item.commitUrl || '').includes('leetcode.com');
-                  const leetcodeUser =
-                    item.member?.leetcodeUsername ||
-                    item.solutionPath?.match(/@([a-zA-Z0-9_-]+)/)?.[1] ||
-                    '';
-                  const profileUrl = leetcodeUser
-                    ? `https://leetcode.com/u/${encodeURIComponent(leetcodeUser)}/`
-                    : item.commitUrl || 'https://leetcode.com';
-                  const currentPoints = item.points ?? 1;
-
-                  return (
-                    <article className="review-item score-adjustment-row" key={item.id}>
-                      <div>
-                        <strong>
-                          {item.member?.name || 'Member'}{' '}
-                          <span>
-                            · {item.assignment?.dateKey} · LC {item.assignment?.questionId}
-                          </span>
-                        </strong>
-                        <p>{item.solutionPath || item.commitUrl}</p>
-                        {isLeetCode ? (
-                          <a href={profileUrl} target="_blank" rel="noreferrer" className="score-profile-link">
-                            <Icon name="leetcode" size={13} /> View LeetCode profile <Icon name="external" size={13} />
-                          </a>
-                        ) : (
-                          <a href={item.commitUrl} target="_blank" rel="noreferrer">
-                            Open verified commit <Icon name="external" size={13} />
-                          </a>
-                        )}
-                      </div>
-                      <div className="points-stepper-control">
-                        <span className="points-stepper-label">POINTS</span>
-                        <div className="points-stepper-actions">
-                          <button
-                            type="button"
-                            className="button-icon-stepper"
-                            title="Decrease point by 1"
-                            aria-label={`Decrease points for ${item.member?.name || 'member'}`}
-                            disabled={memberBusy === item.id || currentPoints <= 0}
-                            onClick={() => adjustPoints(item, Math.max(0, currentPoints - 1))}
-                          >
-                            <IconifyIcon icon="ant-design:minus-circle-outlined" width={18} height={18} />
-                          </button>
-                          <strong className="points-value-display">{currentPoints}</strong>
-                          <button
-                            type="button"
-                            className="button-icon-stepper"
-                            title="Increase point by 1"
-                            aria-label={`Increase points for ${item.member?.name || 'member'}`}
-                            disabled={memberBusy === item.id || currentPoints >= 10}
-                            onClick={() => adjustPoints(item, Math.min(10, currentPoints + 1))}
-                          >
-                            <IconifyIcon icon="ant-design:plus-circle-outlined" width={18} height={18} />
-                          </button>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="soft-empty">No verified submissions have been scored yet.</div>
-            )}
-            {scoredPagination.totalPages > 1 && (
-              <div className="pagination-controls">
-                <button
-                  className="button button-quiet"
-                  disabled={scoredBusy || scoredPagination.page <= 1}
-                  onClick={() => refreshScoredSubmissions(scoredPagination.page - 1)}
-                >
-                  {scoredBusy ? (
-                    <>
-                      <IconifyIcon icon="charm:refresh" width={13} height={13} className="spin-icon" /> Previous
-                    </>
-                  ) : (
-                    'Previous'
-                  )}
-                </button>
-                <span>
-                  Page {scoredPagination.page} of {scoredPagination.totalPages}
-                </span>
-                <button
-                  className="button button-quiet"
-                  disabled={scoredBusy || scoredPagination.page >= scoredPagination.totalPages}
-                  onClick={() => refreshScoredSubmissions(scoredPagination.page + 1)}
-                >
-                  {scoredBusy ? (
-                    <>
-                      <IconifyIcon icon="charm:refresh" width={13} height={13} className="spin-icon" /> Next
-                    </>
-                  ) : (
-                    'Next'
-                  )}
-                </button>
-              </div>
-            )}
-          </>
-        )}
-      </section>
-      <section
-        className={`panel dashboard-activity-panel water-glass-card ${auditCardOpen ? 'is-open' : 'is-collapsed'}`}
-      >
-        <div
-          className="panel-heading"
-          style={{ cursor: 'pointer' }}
-          onClick={() => setAuditCardOpen((prev) => !prev)}
+          }
         >
-          <div>
-            <h2>
-              Admin activity <span className="count-badge">{activityPagination.total}</span>
-            </h2>
-          </div>
-          <div className="panel-heading-actions">
+          {scoredSubmissions.length ? (
+            <div className="review-list">
+              {scoredSubmissions.map((item) => {
+                const isLeetCode =
+                  item.submissionMethod === 'leetcode' ||
+                  item.verificationSource === 'leetcode-api' ||
+                  String(item.solutionPath || '').startsWith('LeetCode:') ||
+                  String(item.commitUrl || '').includes('leetcode.com');
+                const leetcodeUser =
+                  item.member?.leetcodeUsername ||
+                  item.solutionPath?.match(/@([a-zA-Z0-9_-]+)/)?.[1] ||
+                  '';
+                const profileUrl = leetcodeUser
+                  ? `https://leetcode.com/u/${encodeURIComponent(leetcodeUser)}/`
+                  : item.commitUrl || 'https://leetcode.com';
+                const currentPoints = item.points ?? 1;
+
+                return (
+                  <article className="review-item score-adjustment-row" key={item.id}>
+                    <div>
+                      <strong>
+                        {item.member?.name || 'Member'}{' '}
+                        <span>
+                          · {item.assignment?.dateKey} · LC {item.assignment?.questionId}
+                        </span>
+                      </strong>
+                      <p>{item.solutionPath || item.commitUrl}</p>
+                      {isLeetCode ? (
+                        <a href={profileUrl} target="_blank" rel="noreferrer" className="score-profile-link">
+                          <Icon name="leetcode" size={13} /> View LeetCode profile <Icon name="external" size={13} />
+                        </a>
+                      ) : (
+                        <a href={item.commitUrl} target="_blank" rel="noreferrer">
+                          Open verified commit <Icon name="external" size={13} />
+                        </a>
+                      )}
+                    </div>
+                    <div className="points-stepper-control">
+                      <span className="points-stepper-label">POINTS</span>
+                      <div className="points-stepper-actions">
+                        <button
+                          type="button"
+                          className="button-icon-stepper"
+                          title="Decrease point by 1"
+                          aria-label={`Decrease points for ${item.member?.name || 'member'}`}
+                          disabled={memberBusy === item.id || currentPoints <= 0}
+                          onClick={() => adjustPoints(item, Math.max(0, currentPoints - 1))}
+                        >
+                          <IconifyIcon icon="ant-design:minus-circle-outlined" width={18} height={18} />
+                        </button>
+                        <strong className="points-value-display">{currentPoints}</strong>
+                        <button
+                          type="button"
+                          className="button-icon-stepper"
+                          title="Increase point by 1"
+                          aria-label={`Increase points for ${item.member?.name || 'member'}`}
+                          disabled={memberBusy === item.id || currentPoints >= 10}
+                          onClick={() => adjustPoints(item, Math.min(10, currentPoints + 1))}
+                        >
+                          <IconifyIcon icon="ant-design:plus-circle-outlined" width={18} height={18} />
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="soft-empty">No verified submissions have been scored yet.</div>
+          )}
+          {scoredPagination.totalPages > 1 && (
+            <div className="pagination-controls">
+              <button
+                className="button button-quiet"
+                disabled={scoredBusy || scoredPagination.page <= 1}
+                onClick={() => refreshScoredSubmissions(scoredPagination.page - 1)}
+              >
+                {scoredBusy ? (
+                  <>
+                    <IconifyIcon icon="charm:refresh" width={13} height={13} className="spin-icon" /> Previous
+                  </>
+                ) : (
+                  'Previous'
+                )}
+              </button>
+              <span>
+                Page {scoredPagination.page} of {scoredPagination.totalPages}
+              </span>
+              <button
+                className="button button-quiet"
+                disabled={scoredBusy || scoredPagination.page >= scoredPagination.totalPages}
+                onClick={() => refreshScoredSubmissions(scoredPagination.page + 1)}
+              >
+                {scoredBusy ? (
+                  <>
+                    <IconifyIcon icon="charm:refresh" width={13} height={13} className="spin-icon" /> Next
+                  </>
+                ) : (
+                  'Next'
+                )}
+              </button>
+            </div>
+          )}
+        </DashboardDisclosure>
+        <DashboardDisclosure
+          title="Admin Activity"
+          count={activityPagination.total}
+          open={auditCardOpen}
+          onToggle={() => setAuditCardOpen((prev) => !prev)}
+          actions={
             <button
+              type="button"
               className="button button-quiet card-header-refresh-btn"
               disabled={activityBusy}
               title="Refresh activity"
               aria-label="Refresh activity"
-              onClick={(e) => {
-                e.stopPropagation();
-                refreshActivity(activityPagination.page);
-              }}
+              onClick={() => refreshActivity(activityPagination.page)}
             >
-              <IconifyIcon
-                icon="charm:refresh"
-                width={16}
-                height={16}
-                className={activityBusy ? 'spin-icon' : ''}
-              />
+              <IconifyIcon icon="charm:refresh" width={16} height={16} className={activityBusy ? 'spin-icon' : ''} />
             </button>
-          </div>
-        </div>
-        {auditCardOpen && (
-          <>
-            {activity.length ? (
-              <div className="admin-activity-list">
-                {activity.map((entry) => {
-                  const hasDetails = entry.details && Object.keys(entry.details).length > 0;
-                  return (
-                    <article className="admin-activity-row" key={entry.id}>
-                      <div>
-                        <strong>
-                          {entry.actorName} <small>{entry.actorRole}</small>
-                        </strong>
-                        <span>
-                          {entry.action.replaceAll('_', ' ')} · {entry.targetLabel || 'account action'}
-                        </span>
-                        {hasDetails && (
-                          <details className="admin-activity-details">
-                            <summary className="admin-activity-summary">
-                              <Icon name="arrow" size={10} />
-                              <span>Modification details</span>
-                            </summary>
-                            <div className="admin-activity-code-box">
-                              <pre>
-                                <code>{JSON.stringify(entry.details, null, 2)}</code>
-                              </pre>
-                            </div>
-                          </details>
-                        )}
-                      </div>
-                      <time dateTime={new Date(entry.createdAt).toISOString()}>
-                        {new Date(entry.createdAt).toLocaleString('en-GB', {
-                          day: 'numeric',
-                          month: 'short',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                          timeZone: 'Asia/Kolkata',
-                        })}
-                      </time>
-                    </article>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="soft-empty">Admin actions will appear here as they happen.</div>
-            )}
-            {activityPagination.totalPages > 1 && (
-              <div className="pagination-controls">
-                <button
-                  className="button button-quiet"
-                  disabled={activityBusy || activityPagination.page <= 1}
-                  onClick={() => refreshActivity(activityPagination.page - 1)}
-                >
-                  {activityBusy ? (
-                    <>
-                      <IconifyIcon icon="charm:refresh" width={13} height={13} className="spin-icon" /> Previous
-                    </>
-                  ) : (
-                    'Previous'
-                  )}
-                </button>
-                <span>
-                  Page {activityPagination.page} of {activityPagination.totalPages}
-                </span>
-                <button
-                  className="button button-quiet"
-                  disabled={activityBusy || activityPagination.page >= activityPagination.totalPages}
-                  onClick={() => refreshActivity(activityPagination.page + 1)}
-                >
-                  {activityBusy ? (
-                    <>
-                      <IconifyIcon icon="charm:refresh" width={13} height={13} className="spin-icon" /> Next
-                    </>
-                  ) : (
-                    'Next'
-                  )}
-                </button>
-              </div>
-            )}
-          </>
-        )}
-      </section>
-      
+          }
+        >
+          {activity.length ? (
+            <div className="admin-activity-list">
+              {activity.map((entry) => {
+                const hasDetails = entry.details && Object.keys(entry.details).length > 0;
+                return (
+                  <article className="admin-activity-row" key={entry.id}>
+                    <div>
+                      <strong>
+                        {entry.actorName} <small>{entry.actorRole}</small>
+                      </strong>
+                      <span>
+                        {entry.action.replaceAll('_', ' ')} · {entry.targetLabel || 'account action'}
+                      </span>
+                      {hasDetails && (
+                        <details className="admin-activity-details">
+                          <summary className="admin-activity-summary">
+                            <Icon name="arrow" size={10} />
+                            <span>Modification details</span>
+                          </summary>
+                          <div className="admin-activity-code-box">
+                            <pre>
+                              <code>{JSON.stringify(entry.details, null, 2)}</code>
+                            </pre>
+                          </div>
+                        </details>
+                      )}
+                    </div>
+                    <time dateTime={new Date(entry.createdAt).toISOString()}>
+                      {new Date(entry.createdAt).toLocaleString('en-GB', {
+                        day: 'numeric',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        timeZone: 'Asia/Kolkata',
+                      })}
+                    </time>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="soft-empty">Admin actions will appear here as they happen.</div>
+          )}
+          {activityPagination.totalPages > 1 && (
+            <div className="pagination-controls">
+              <button
+                className="button button-quiet"
+                disabled={activityBusy || activityPagination.page <= 1}
+                onClick={() => refreshActivity(activityPagination.page - 1)}
+              >
+                {activityBusy ? (
+                  <>
+                    <IconifyIcon icon="charm:refresh" width={13} height={13} className="spin-icon" /> Previous
+                  </>
+                ) : (
+                  'Previous'
+                )}
+              </button>
+              <span>
+                Page {activityPagination.page} of {activityPagination.totalPages}
+              </span>
+              <button
+                className="button button-quiet"
+                disabled={activityBusy || activityPagination.page >= activityPagination.totalPages}
+                onClick={() => refreshActivity(activityPagination.page + 1)}
+              >
+                {activityBusy ? (
+                  <>
+                    <IconifyIcon icon="charm:refresh" width={13} height={13} className="spin-icon" /> Next
+                  </>
+                ) : (
+                  'Next'
+                )}
+              </button>
+            </div>
+          )}
+        </DashboardDisclosure>
 
-
-<section className="panel dashboard-announcement-panel water-glass-card compact-announcement-card">
-  <div className="panel-heading">
-    <div>
-      <h2>
-        Announcements {announcementCount !== null && <span className="count-badge">{announcementCount}</span>}
-      </h2>
-    </div>
-
-    <div className="panel-heading-actions">
-      <button
-        type="button"
-        className="button button-primary dashboard-announcement-btn"
-        onClick={() => navigate?.('announcements')}
-      >
-        <IconifyIcon icon="mdi:send-outline" width={14} height={14} />
-        <span>Send announcement</span>
-      </button>
-    </div>
-  </div>
-</section>
-
-
-      <section className="panel dashboard-rate-limits-panel water-glass-card">
-        <div className="panel-heading">
-          <div>
-            <h2>
-              Active rate limits {rateLimitCount !== null && <span className="count-badge">{rateLimitCount}</span>}
-            </h2>
-          </div>
-          <div className="panel-heading-actions">
-            <button
-              type="button"
-              className="button button-danger clear-rate-limits-btn"
-              disabled={rateLimitBusy}
-              onClick={clearAllRateLimits}
-              title="Clear all active rate limits for all members and IPs in one click"
-            >
-              <IconifyIcon
-                icon="charm:refresh"
-                width={14}
-                height={14}
-                className={rateLimitBusy ? 'spin-icon' : ''}
-              />
-              <span>{rateLimitBusy ? 'Clearing…' : 'Clear all rate limits'}</span>
-            </button>
-          </div>
-        </div>
-      </section>
-      <details className="panel dashboard-activity-panel water-glass-card dashboard-question-panel">
-        <summary className="panel-heading">
-          <h2>
-            Change Today's Question
-            <span className="backlog-chevron" aria-hidden="true">
-              <Icon name="chevron" size={14} />
-            </span>
-          </h2>
-        </summary>
-        {editingTodayAssignment && club?.assignment && (
-          <div className="panel-heading">
-            <div className="panel-heading-actions">
+        <DashboardDisclosure title="Change Today's Question">
+          {editingTodayAssignment && club?.assignment && (
+            <div className="dashboard-disclosure-body-actions">
               <button
                 type="button"
                 className="button button-danger delete-today-btn"
@@ -644,61 +550,89 @@ export function DashboardPage({
                 <Icon name="trash" size={13} /> <span>Delete today's question</span>
               </button>
             </div>
-          </div>
-        )}
-        <form className="publish-form" onSubmit={publishAssignment}>
-          <label>
-            <span>ASSIGNMENT DATE</span>
-            <input
-              type="date"
-              value={assignmentDate}
-              min={localDay()}
-              onChange={(event) => setAssignmentDate(event.target.value)}
-              required
-            />
-          </label>
-          <label className="wide">
-            <span>QUESTION</span>
-            <select
-              value={assignmentQuestion}
-              onChange={(event) => setAssignmentQuestion(event.target.value)}
-              required
+          )}
+          <form className="publish-form" onSubmit={publishAssignment}>
+            <label>
+              <span>ASSIGNMENT DATE</span>
+              <input
+                type="date"
+                value={assignmentDate}
+                min={localDay()}
+                onChange={(event) => setAssignmentDate(event.target.value)}
+                required
+              />
+            </label>
+            <label className="wide">
+              <span>QUESTION</span>
+              <select
+                value={assignmentQuestion}
+                onChange={(event) => setAssignmentQuestion(event.target.value)}
+                required
+              >
+                <option value="">Choose from the 220 question curriculum</option>
+                {questions.map((question) => (
+                  <option key={question.id} value={question.id}>
+                    Day {String(question.day).padStart(3, '0')} · LC {question.id} · {question.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              className="button button-green"
+              disabled={
+                assignmentBusy ||
+                !assignmentQuestion ||
+                (editingTodayAssignment &&
+                  assignmentDate === localDay() &&
+                  Number(assignmentQuestion) === Number(club?.assignment?.questionId)) ||
+                (!editingTodayAssignment && history.some((item) => item.dateKey === assignmentDate))
+              }
             >
-              <option value="">Choose from the 220 question curriculum</option>
-              {questions.map((question) => (
-                <option key={question.id} value={question.id}>
-                  Day {String(question.day).padStart(3, '0')} · LC {question.id} · {question.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            className="button button-green"
-            disabled={
-              assignmentBusy ||
-              !assignmentQuestion ||
-              (editingTodayAssignment &&
-                assignmentDate === localDay() &&
-                Number(assignmentQuestion) === Number(club?.assignment?.questionId)) ||
-              (!editingTodayAssignment && history.some((item) => item.dateKey === assignmentDate))
-            }
-          >
-            {assignmentBusy
-              ? 'Saving…'
-              : editingTodayAssignment && assignmentDate === localDay()
-              ? 'Replace today’s question'
-              : 'Publish assignment'}{' '}
-            <Icon name="arrow" size={14} />
-          </button>
-        </form>
-        <p className="helper-copy">
-          {editingTodayAssignment && assignmentDate === localDay()
-            ? 'Changing today’s question invalidates existing submissions, removes their points, and lets members submit the corrected question.'
-            : history.some((item) => item.dateKey === assignmentDate)
-            ? 'A question is already published for this date.'
-            : 'Publish at most one question per date. Leave holidays and breaks unassigned.'}
-        </p>
-      </details>
+              {assignmentBusy
+                ? 'Saving…'
+                : editingTodayAssignment && assignmentDate === localDay()
+                ? 'Replace today’s question'
+                : 'Publish assignment'}{' '}
+              <Icon name="arrow" size={14} />
+            </button>
+          </form>
+          <p className="helper-copy">
+            {editingTodayAssignment && assignmentDate === localDay()
+              ? 'Changing today’s question invalidates existing submissions, removes their points, and lets members submit the corrected question.'
+              : history.some((item) => item.dateKey === assignmentDate)
+              ? 'A question is already published for this date.'
+              : 'Publish at most one question per date. Leave holidays and breaks unassigned.'}
+          </p>
+        </DashboardDisclosure>
+
+        <DashboardDisclosure title="Announcements" count={announcementCount}>
+          <div className="dashboard-disclosure-body-actions">
+            <button
+              type="button"
+              className="button button-primary"
+              onClick={() => navigate?.('announcements')}
+            >
+              <IconifyIcon icon="mdi:send-outline" width={14} height={14} />
+              <span>Send announcement</span>
+            </button>
+          </div>
+        </DashboardDisclosure>
+
+        <DashboardDisclosure title="Active Rate Limits" count={rateLimitCount}>
+          <div className="dashboard-disclosure-body-actions">
+            <button
+              type="button"
+              className="button button-danger"
+              disabled={rateLimitBusy}
+              onClick={clearAllRateLimits}
+              title="Clear all active rate limits for all members and IPs in one click"
+            >
+              <IconifyIcon icon="charm:refresh" width={14} height={14} className={rateLimitBusy ? 'spin-icon' : ''} />
+              <span>{rateLimitBusy ? 'Clearing…' : 'Clear all rate limits'}</span>
+            </button>
+          </div>
+        </DashboardDisclosure>
+      </div>
       <HeatmapDayModal
         heatmapDayModal={heatmapDayModal}
         closeHeatmapDayModal={closeHeatmapDayModal}
