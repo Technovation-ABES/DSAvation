@@ -9708,6 +9708,153 @@ details[open]>.admin-activity-summary svg {
   }
 }
 
+@media (max-width: 768px) {
+  .club-grid,
+  .club-main-column,
+  .club-side-column,
+  .club-grid > .club-main-column > .panel,
+  .club-side-column > .leaderboard-panel {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .club-grid > .club-main-column > .panel,
+  .club-side-column > .leaderboard-panel {
+    margin-inline: 0;
+  }
+
+  .leaderboard-panel .leaderboard-podium,
+  .leaderboard-panel .leaderboard-list,
+  .leaderboard-panel .leaderboard-scope-toggle {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .leaderboard-panel .leader-person strong,
+  .leaderboard-panel .leader-person span {
+    display: block;
+    max-width: none;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .qotd-panel .panel-header {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .qotd-panel .qotd-title-row {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .qotd-panel .panel-header h2 {
+    margin-top: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .qotd-panel .panel-heading-actions {
+    flex: none;
+    margin-top: 1px;
+  }
+
+  .qotd-panel .assignment-meta {
+    gap: 6px;
+  }
+
+  .qotd-panel .assignment-counts {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .qotd-panel .assignment-counts a {
+    margin-left: 0;
+  }
+
+  .leetcode-direct-meta-left {
+    max-width: 100%;
+  }
+
+  .leetcode-user-tag {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .leetcode-direct-meta .submission-info {
+    flex: none;
+  }
+
+  .leetcode-direct-meta .leetcode-submit-button {
+    min-height: 36px;
+    justify-content: center;
+    border-radius: 8px;
+  }
+
+  .backlog-panel-toggle {
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .backlog-toggle-left {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .backlog-toggle-left h2 {
+    white-space: nowrap;
+    font-size: clamp(0.8125rem, 3.6vw, 1.05rem);
+  }
+
+  .backlog-heading-actions {
+    flex: none;
+    gap: 4px;
+  }
+
+  .backlog-balance-pill {
+    gap: 3px;
+    padding: 3px 6px;
+  }
+
+  .backlog-chevron {
+    flex: none;
+    width: 24px;
+    height: 24px;
+  }
+}
+
+@media (max-width: 390px) {
+  .leetcode-direct-meta .leetcode-submit-button {
+    width: 100%;
+  }
+
+  .backlog-heading-actions .pill {
+    padding-inline: 5px;
+    font-size: 0.5625rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .backlog-panel-toggle {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .backlog-toggle-left {
+    flex-basis: 100%;
+  }
+
+  .backlog-heading-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
 .podium-pedestal {
   width: 100%;
   min-width: 0;
