@@ -11,26 +11,25 @@ export const MemberAvatar = React.memo(function MemberAvatar({
 }) {
   const avatarStyle = style || person?.avatarStyle || 'critters';
   const customUrl = url || person?.avatarUrl || (avatarStyle === 'custom' ? (seed || person?.avatarSeed) : null);
+  const customSrc = /^https?:\/\//i.test(customUrl || '') ? customUrl : null;
   const avatarSeed = seed || person?.avatarSeed || person?.id || 'dsavation-member';
-  const [src, setSrc] = useState('');
+  const [generatedSrc, setGeneratedSrc] = useState(null);
   const [failed, setFailed] = useState(false);
+  const src = customSrc || generatedSrc;
 
   useEffect(() => {
     let active = true;
     setFailed(false);
-    if (customUrl && /^https?:\/\//i.test(customUrl)) {
-      setSrc(customUrl);
-      return () => { active = false; };
-    }
+    if (customSrc) return undefined;
     createAvatarDataUri(avatarStyle, avatarSeed).then((dataUri) => {
-      if (active) setSrc(dataUri);
+      if (active) setGeneratedSrc(dataUri);
     }).catch(() => {
       if (active) setFailed(true);
     });
     return () => { active = false; };
-  }, [avatarStyle, avatarSeed, customUrl]);
+  }, [avatarStyle, avatarSeed, customSrc]);
 
-  if (failed || (!src && !customUrl)) {
+  if (failed || !src) {
     const fallbackText = (person?.name || label || '?')[0].toUpperCase();
     return <span className={`avatar-fallback ${className}`} aria-hidden="true">{fallbackText}</span>;
   }
