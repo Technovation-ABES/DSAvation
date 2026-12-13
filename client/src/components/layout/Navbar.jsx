@@ -229,15 +229,13 @@ export const Navbar = React.memo(function Navbar({
           </button>
         )}
 
-        {isAdmin && (
-          <button
-            className={view === 'credits' ? 'active' : ''}
-            onClick={() => navigate('credits')}
-          >
-            <IconifyIcon icon="mdi:sparkles-outline" width={16} height={16} />
-            Credits
-          </button>
-        )}
+        <button
+          className={view === 'credits' ? 'active' : ''}
+          onClick={() => navigate('credits')}
+        >
+          <IconifyIcon icon="mdi:sparkles-outline" width={16} height={16} />
+          Credits
+        </button>
       </nav>
 
       <div className="account-actions">

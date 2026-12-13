@@ -1052,6 +1052,7 @@
 .credits-cta-plus {
   width: 44px;
   height: 44px;
+  flex-shrink: 0;
   border-radius: 999px;
   background: #0b0f14;
   color: #ffffff;
@@ -1125,47 +1126,246 @@
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 768px) {
   .credits-page {
-    padding: 12px 10px 96px;
+    padding: 10px 10px 92px;
   }
 
   .credits-stage {
-    padding: 16px 14px 20px;
-    border-radius: 20px;
+    height: auto;
+    min-height: calc(100svh - 168px);
+    padding: 16px 14px 18px;
+    border-radius: 22px;
   }
 
   .credits-backdrop-word {
-    top: 64px;
-    font-size: clamp(42px, 15.8cqi, 96px);
+    top: 58px;
+    font-size: clamp(46px, 16.5cqi, 96px);
   }
 
-  .credits-lineup-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-    row-gap: 32px;
-    padding: 58px 0 14px;
-  }
-
-  .credits-figure-img {
-    height: 195px;
-  }
-
-  .credits-detail-panels {
-    grid-template-columns: 1fr;
-  }
-
-  .credits-stage-footer {
+  .credits-mobile-shell {
+    position: relative;
+    z-index: 3;
+    flex: 1;
+    display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    padding-top: 8px;
   }
 
-  .credits-switcher-strip.is-hidden {
-    display: none;
+  @keyframes creditsMobileNext {
+    from {
+      opacity: 0;
+      transform: translateX(34px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
   }
 
-  .credits-switcher-strip {
-    justify-content: flex-start;
+  @keyframes creditsMobilePrev {
+    from {
+      opacity: 0;
+      transform: translateX(-34px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+  }
+
+  @keyframes creditsMobileCardsIn {
+    from {
+      opacity: 0;
+      transform: translateY(18px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .credits-mobile-select {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding-top: 16px;
+  }
+
+  .credits-mobile-carousel {
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .credits-mobile-arrow {
+    position: relative;
+    z-index: 5;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    border: 1px solid var(--stage-chip-border);
+    background: var(--stage-chip-bg);
+    color: var(--stage-ink);
+    backdrop-filter: blur(10px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .credits-mobile-hero {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .credits-mobile-hero.dir-next {
+    animation: creditsMobileNext 0.34s var(--motion-curve) both;
+  }
+
+  .credits-mobile-hero.dir-prev {
+    animation: creditsMobilePrev 0.34s var(--motion-curve) both;
+  }
+
+  .credits-mobile-aura {
+    position: absolute;
+    inset: 4% 8% 12%;
+    border-radius: 50%;
+    filter: blur(20px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .credits-mobile-figure-wrap {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    justify-content: center;
+    margin-bottom: -12px;
+  }
+
+  .credits-mobile-figure-img {
+    height: clamp(250px, 37svh, 315px);
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 20px 26px rgba(0, 0, 0, 0.44));
+  }
+
+  .credits-pedestal-mobile {
+    width: min(195px, 68%);
+    z-index: 2;
+  }
+
+  .credits-pedestal-mobile .credits-pedestal-beam {
+    opacity: 0.7;
+    transform: translateX(-50%) scaleY(0.9);
+  }
+
+  .credits-pedestal-mobile .credits-pedestal-top {
+    height: 24px;
+    border-color: color-mix(in srgb, var(--figure-accent, var(--pedestal-glow)) 65%, #ffffff 35%);
+    box-shadow:
+      0 0 18px color-mix(in srgb, var(--figure-accent, var(--pedestal-glow)) 62%, transparent),
+      inset 0 2px 6px rgba(255, 255, 255, 0.25);
+  }
+
+  .credits-pedestal-mobile .credits-pedestal-body {
+    margin-top: -12px;
+    padding: 14px 10px 7px;
+  }
+
+  .credits-pedestal-mobile .credits-pedestal-name {
+    font-size: 0.88rem;
+    letter-spacing: 0.15em;
+  }
+
+  .credits-mobile-identity {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .credits-mobile-identity h2 {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 1.18rem;
+    font-weight: 900;
+    color: var(--stage-ink);
+  }
+
+  .credits-mobile-identity span {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--stage-muted);
+  }
+
+  .credits-mobile-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 12px;
+    animation: creditsMobileCardsIn 0.36s var(--motion-curve) both;
+  }
+
+  .credits-mobile-cards.dir-next {
+    animation: creditsMobileNext 0.32s var(--motion-curve) both;
+  }
+
+  .credits-mobile-cards.dir-prev {
+    animation: creditsMobilePrev 0.32s var(--motion-curve) both;
+  }
+
+  .credits-mobile-cards .credits-portrait-frame {
+    aspect-ratio: 4 / 4.45;
+  }
+
+  .credits-mobile-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding-top: 4px;
+  }
+
+  .credits-mobile-actions {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .credits-mobile-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    color: var(--stage-muted);
   }
 
   .credits-cta-pill {
