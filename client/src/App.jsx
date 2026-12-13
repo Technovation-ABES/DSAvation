@@ -1833,6 +1833,17 @@ export function App() {
 
       {view === "dashboard" && isAdmin && (
         <DashboardPage
+          club={club}
+          editingTodayAssignment={editingTodayAssignment}
+          deleteTodayAssignment={deleteTodayAssignment}
+          assignmentBusy={assignmentBusy}
+          publishAssignment={publishAssignment}
+          assignmentDate={assignmentDate}
+          setAssignmentDate={setAssignmentDate}
+          assignmentQuestion={assignmentQuestion}
+          setAssignmentQuestion={setAssignmentQuestion}
+          questions={questions}
+          history={history}
           isAdmin={isAdmin}
           navigate={navigate}
           account={account}
@@ -1911,16 +1922,6 @@ export function App() {
           recoverBacklogQuestion={recoverBacklogQuestion}
           recoveryBusyId={recoveryBusyId}
           navigate={navigate}
-          editingTodayAssignment={editingTodayAssignment}
-          deleteTodayAssignment={deleteTodayAssignment}
-          assignmentBusy={assignmentBusy}
-          publishAssignment={publishAssignment}
-          assignmentDate={assignmentDate}
-          setAssignmentDate={setAssignmentDate}
-          assignmentQuestion={assignmentQuestion}
-          setAssignmentQuestion={setAssignmentQuestion}
-          questions={questions}
-          history={history}
           selectedExplainer={selectedExplainer}
           openMessageModal={openMessageModal}
           handlePickRandomExplainer={handlePickRandomExplainer}

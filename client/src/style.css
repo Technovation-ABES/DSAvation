@@ -6229,6 +6229,19 @@ details[open]>.admin-activity-summary svg {
   border-radius: 6px !important;
 }
 
+.dashboard-question-panel > summary {
+  cursor: pointer;
+  font: 600 1rem var(--display);
+}
+
+.dashboard-question-panel[open] > summary {
+  margin-bottom: 16px;
+}
+
+.dashboard-question-panel .panel-heading {
+  justify-content: flex-end;
+}
+
 .moderation-tools-panel {
   display: flex;
   flex-direction: column;
