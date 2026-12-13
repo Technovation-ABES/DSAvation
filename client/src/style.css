@@ -6229,6 +6229,12 @@ details[open]>.admin-activity-summary svg {
   border-radius: 6px !important;
 }
 
+.moderation-tools-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .dashboard-question-panel > summary {
   cursor: pointer;
   font: 600 1rem var(--display);
@@ -6242,10 +6248,23 @@ details[open]>.admin-activity-summary svg {
   justify-content: flex-end;
 }
 
-.moderation-tools-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.today-explainer-panel .panel-heading h2 {
+  margin: 0;
+}
+
+.explainer-profile-button {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.explainer-profile-details {
+  display: block;
+  color: var(--muted);
+  font-size: 0.625rem;
 }
 
 .explainer-locked-banner {

@@ -1922,7 +1922,8 @@ export function App() {
           recoverBacklogQuestion={recoverBacklogQuestion}
           recoveryBusyId={recoveryBusyId}
           navigate={navigate}
-          selectedExplainer={selectedExplainer}
+          setSelectedExplainer={setSelectedExplainer}
+          setExplainerModalOpen={setExplainerModalOpen}
           openMessageModal={openMessageModal}
           handlePickRandomExplainer={handlePickRandomExplainer}
           pickExplainerBusy={pickExplainerBusy}
@@ -1964,6 +1965,7 @@ export function App() {
         {view === "points" && <PointsPage />}
         {view === "credits" && <CreditsPage />}
       <ExplainerModal
+        canCopyImage={isLeader}
         explainerModalOpen={explainerModalOpen}
         selectedExplainer={selectedExplainer}
         setExplainerModalOpen={setExplainerModalOpen}

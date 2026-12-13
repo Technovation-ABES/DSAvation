@@ -172,7 +172,6 @@ function LeaderboardPodium({ entries, ariaLabel, canOpenSolution = false }) {
     </div>
   );
 }
-
 export function ClubChallengePage({
   account,
   club,
@@ -195,7 +194,8 @@ export function ClubChallengePage({
   recoverBacklogQuestion,
   recoveryBusyId = '',
   navigate,
-  selectedExplainer,
+  setSelectedExplainer,
+  setExplainerModalOpen,
   openMessageModal,
   handlePickRandomExplainer,
   pickExplainerBusy,
@@ -506,6 +506,49 @@ export function ClubChallengePage({
               </div>
             </section>
 
+            <section className="panel today-explainer-panel">
+              <div className="panel-heading"><h2>Today's Explainer</h2></div>
+              {club?.assignment?.explainer ? (
+                <div className="explainer-locked-banner">
+                  <button
+                    type="button"
+                    className="explainer-profile-button"
+                    onClick={() => {
+                      setSelectedExplainer(club.assignment.explainer);
+                      setExplainerModalOpen(true);
+                    }}
+                    aria-label={`View share card for ${club.assignment.explainer.name}`}
+                  >
+                    <span className="explainer-banner-info">
+                      <MemberAvatar person={club.assignment.explainer} label="" />
+                      <span>
+                        <span className="explainer-banner-badge">
+                          <IconifyIcon icon="andrsrxn:eye-scan" width={13} height={13} /> TODAY'S SELECTED EXPLAINER
+                        </span>
+                        <strong>{club.assignment.explainer.name}</strong>
+                        <span className="explainer-profile-details">
+                          {club.assignment.explainer.department} · {studyYearLabel(club.assignment.explainer.studyYear)}
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+                  {isLeader && (
+                    <button
+                      type="button"
+                      className="button button-quiet repick-banner-btn"
+                      onClick={openRepickModal}
+                      disabled={pickExplainerBusy}
+                      title="Re-pick another explainer and restore current member's turn"
+                    >
+                      <IconifyIcon icon="charm:refresh" width={14} height={14} /> <span>Re-pick</span>
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="soft-empty">No explainer has been selected for today.</div>
+              )}
+            </section>
+
             <section className={`panel backlog-panel ${backlogOpen ? 'is-open' : 'is-collapsed'}`} aria-label="Missed backlog questions">
               <button
                 type="button"
@@ -797,54 +840,6 @@ export function ClubChallengePage({
                     )}
                   </div>
                 </div>
-
-                {club?.assignment?.explainer && (
-                  <div
-                    className="explainer-locked-banner is-clickable"
-                    role="button"
-                    tabIndex={0}
-                    title="View today's selected explainer share card"
-                    aria-label={`View share card for ${club.assignment.explainer.name}`}
-                    onClick={() => {
-                      if (!pickExplainerBusy && club?.assignment) {
-                        handlePickRandomExplainer();
-                      }
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        if (!pickExplainerBusy && club?.assignment) {
-                          handlePickRandomExplainer();
-                        }
-                      }
-                    }}
-                  >
-                    <div className="explainer-banner-info">
-                      <MemberAvatar person={club.assignment.explainer} label="" />
-                      <div>
-                        <div className="explainer-banner-badge">
-                          <IconifyIcon icon="andrsrxn:eye-scan" width={13} height={13} /> TODAY'S SELECTED EXPLAINER
-                        </div>
-                        <strong>{club.assignment.explainer.name}</strong>
-                        <p>
-                          {club.assignment.explainer.department} · {studyYearLabel(club.assignment.explainer.studyYear)}
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      className="button button-quiet repick-banner-btn"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openRepickModal();
-                      }}
-                      disabled={pickExplainerBusy}
-                      title="Re-pick another explainer and restore current member's turn"
-                    >
-                      <IconifyIcon icon="charm:refresh" width={14} height={14} /> <span>Re-pick</span>
-                    </button>
-                  </div>
-                )}
 
                 {pending.length > 0 && (
                   <div className="moderation-subsection">
