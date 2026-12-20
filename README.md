@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 ```text
   ██████╗  ███████╗  █████╗  ██╗   ██╗  █████╗ ████████╗ ██╗  ██████╗  ███╗   ██╗
   ██╔══██╗ ██╔════╝ ██╔══██╗ ██║   ██║ ██╔══██╗╚══██╔══╝ ██║ ██╔═══██╗ ████╗  ██║
@@ -28,6 +27,7 @@
 | <a href="#3️⃣--member-directory--community--standings">👥 Member Directory</a> | <a href="#-architecture-overview">🏛️ Architecture Overview</a> |
 | <a href="#-direct-leetcode-verification">🧠 Direct LeetCode Verification</a> | <a href="#6️⃣--admin-dashboard--moderation-console">🛠️ Admin Dashboard</a> |
 | <a href="#4️⃣--profile--avatar-studio--identity--habit-tracker">👤 Profile &amp; Avatar Studio</a> | <a href="#5️⃣--question-activity--heatmap--submission-analytics">📊 Question Activity &amp; Heatmap</a> |
+| <a href="#7️⃣--team-credits--collectible-showcase">✨ Team Credits</a> | |
 
 ---
 
@@ -181,6 +181,24 @@ Centralized control room for club administrators to manage memberships, schedule
 * 📅 **Challenge Management:** Schedule future assignments, publish daily problems, and assign or swap daily solution explainers.
 * 🛡️ **Submission Auditing:** Review verified GitHub commit proofs and LeetCode submissions with live verification status and manual override tools.
 * ⚡ **Blaze & Rate Limits:** Award custom Blaze points, manage club honors, and monitor system rate limits in real time.
+
+---
+
+### 7️⃣ ✨ Team Credits — Collectible Showcase
+
+An interactive showcase honoring the builders behind DSAvation with custom stylized action figures, frosted Liquid Glass cards, and a swipeable mobile character-select screen.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/credits-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/credits-light.webp">
+  <img alt="Team Credits Showcase" src="docs/screenshots/credits-light.webp">
+</picture>
+
+*💡 Custom 3D vinyl action figures on named pedestals, Liquid Glass portrait & receipt cards, and swipe-based mobile character selection.*
+
+* 🎭 **Interactive Lineup & Inspect View:** Browse all 5 builders on glowing pedestals and click any figure to open their frosted Liquid Glass profile & build receipt.
+* 📱 **Mobile Character Select:** Swipe left/right (or use the avatar dock) to switch characters and toggle directly into their info cards.
+* 🌗 **Theme-Matched Stage:** Adapts seamlessly across Oceanic Light, Forest Dark, and Technovation themes.
 
 ---
 
@@ -366,6 +384,3 @@ DSAvation/
 *Consistency • Competition • Code*
 
 </div>
-=======
-# dsa-vation
->>>>>>> origin/main
